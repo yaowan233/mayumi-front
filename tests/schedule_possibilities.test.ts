@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {expandMatchPossibilities, sortSchedulesByTime} from "../lib/schedule_possibilities.ts";
+import {expandMatchPossibilities, scheduleDisplaySides, sortSchedulesByTime} from "../lib/schedule_possibilities.ts";
+
+test("reset matches reverse both participants and scores without affecting ordinary matches", () => {
+    const clown = {name: "ClownCirisame", uid: [1], avatar_url: "clown"};
+    const strlantian = {name: "STRlantian", uid: [2], avatar_url: "strlantian"};
+    const match = {draw_match_id: "M63", is_conditional: true, team1: clown, team2: strlantian,
+        team1_score: 2, team2_score: 6};
+    assert.deepEqual(scheduleDisplaySides(match), [
+        {team: strlantian, placeholder: undefined, score: 6},
+        {team: clown, placeholder: undefined, score: 2},
+    ]);
+    assert.equal(scheduleDisplaySides({...match, is_conditional: false})[0].team, clown);
+    const otherReset = {...match, draw_match_id: "different-reset"};
+    assert.equal(scheduleDisplaySides(otherReset)[0].team, strlantian);
+    const pending = scheduleDisplaySides({is_conditional: true, team1: null, team2: null,
+        team1_placeholder: "首场败者", team2_placeholder: "首场胜者"});
+    assert.deepEqual(pending.map(side => side.placeholder), ["首场胜者", "首场败者"]);
+    assert.equal(match.team1, clown);
+});
 
 test("each candidate card gets its actual participant avatar and independent time", () => {
     const a = {name: "A", uid: [1], avatar_url: "https://a.ppy.sh/1"};

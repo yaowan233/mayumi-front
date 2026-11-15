@@ -25,6 +25,20 @@ type MatchPossibilities = {
     possible_pairings?: PossibleSchedulePairing[];
 };
 
+export function scheduleDisplaySides<T extends {name: string; avatar_url: string}>(match: {
+    is_conditional?: boolean;
+    team1: T | null;
+    team2: T | null;
+    team1_placeholder?: string | null;
+    team2_placeholder?: string | null;
+    team1_score?: number;
+    team2_score?: number;
+}) {
+    const first = {team: match.team1, placeholder: match.team1_placeholder, score: match.team1_score};
+    const second = {team: match.team2, placeholder: match.team2_placeholder, score: match.team2_score};
+    return match.is_conditional ? [second, first] : [first, second];
+}
+
 export function sortSchedulesByTime<T>(items: readonly T[], getTime: (item: T) => string | null | undefined): T[] {
     return [...items].sort((a, b) => {
         const aTime = parseUtcDateTime(getTime(a))?.getTime() ?? Infinity;

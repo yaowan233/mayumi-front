@@ -9,7 +9,7 @@ import {LinkIcon} from "@/components/icons"; // 假设你有这个图标，或�
 import {usePathname, useSearchParams} from "next/navigation";
 import {TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
 import {formatUtcDateTime, getLocalDateTimeParts, parseUtcDateTime} from "@/lib/datetime";
-import {expandMatchPossibilities, type PossibleSchedulePairing} from "@/lib/schedule_possibilities";
+import {expandMatchPossibilities, scheduleDisplaySides, type PossibleSchedulePairing} from "@/lib/schedule_possibilities";
 import {MatchResultEditor} from "@/components/match_result_editor";
 import {canEditMatchResult} from "@/lib/match-result";
 import {partitionMyMatches} from "@/lib/personal-schedule";
@@ -194,10 +194,11 @@ const TeamComp = ({schedule, tournament_name, tournament_players, setSchedule}: 
 }
 
 
-const VSInfoComp = ({ match_info }: { match_info: MatchInfo }) => {
+const VSInfoComp = ({match_info}: {match_info: MatchInfo}) => {
     const hasMounted = useHasMounted();
-    const score1 = match_info.team1_score ? match_info.team1_score : 0;
-    const score2 = match_info.team2_score ? match_info.team2_score : 0;
+    const [left, right] = scheduleDisplaySides(match_info);
+    const score1 = left.score ?? 0;
+    const score2 = right.score ?? 0;
     const isTeam1Win = score1 > score2;
     const isTeam2Win = score2 > score1;
     const notStarted = score1 === 0 && score2 === 0;
@@ -206,12 +207,12 @@ const VSInfoComp = ({ match_info }: { match_info: MatchInfo }) => {
     const dateStr = localDateTime?.date ?? "--/--";
     const timeStr = localDateTime?.time ?? "--:--";
     const utcTimeStr = formatUtcDateTime(match_info.datetime) ?? "时间待定";
-    const team1Name = match_info.team1?.name || match_info.team1_placeholder || "待定";
-    const team2Name = match_info.team2?.name || match_info.team2_placeholder || "待定";
+    const team1Name = left.team?.name || left.placeholder || "待定";
+    const team2Name = right.team?.name || right.placeholder || "待定";
 
     return (
         <div className="w-full">
-            {(match_info.is_possible || match_info.is_conditional) && <p className="mb-1 text-center text-xs text-default-500">{match_info.is_possible ? `可能对阵 · ${match_info.draw_match_id ?? "等待晋级"}` : ""}{match_info.is_conditional ? " · 败者组冠军赢得首场总决赛后进行" : ""}</p>}
+            {match_info.is_possible && <p className="mb-1 text-center text-xs text-default-500">{`可能对阵 · ${match_info.draw_match_id ?? "等待晋级"}`}</p>}
             <div className="grid grid-cols-1 md:grid-cols-[100px_1fr_auto_1fr_100px] items-center gap-y-2 md:gap-x-4 py-2 w-full">
 
                 {/* 1. 左侧：时间区域 (PC端显示，移动端隐藏或变样式) */}
@@ -266,7 +267,7 @@ const VSInfoComp = ({ match_info }: { match_info: MatchInfo }) => {
                     <img
                         alt={team1Name}
                         className="w-10 h-10 rounded-md md:w-12 md:h-12 min-w-[40px] md:min-w-[48px] object-cover bg-surface-secondary"
-                        src={match_info.team1?.avatar_url || "https://a.ppy.sh"}
+                        src={left.team?.avatar_url || "https://a.ppy.sh"}
                     />
                 </div>
 
@@ -288,7 +289,7 @@ const VSInfoComp = ({ match_info }: { match_info: MatchInfo }) => {
                     <img
                         alt={team2Name}
                         className="w-10 h-10 rounded-md md:w-12 md:h-12 min-w-[40px] md:min-w-[48px] object-cover bg-surface-secondary"
-                        src={match_info.team2?.avatar_url || "https://a.ppy.sh"}
+                        src={right.team?.avatar_url || "https://a.ppy.sh"}
                     />
                     {/* PC端名字 (保持不变) */}
                     <span className="text-lg truncate text-center md:text-left text-default-700 hidden sm:block">
