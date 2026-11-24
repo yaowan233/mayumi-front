@@ -145,7 +145,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                     <RoundIcon/>
                     轮次管理
                 </h1>
-                <p className="text-default-500">配置比赛的各个阶段（如：预选赛、小组赛、淘汰赛），可保存为草稿或直接发布。</p>
+                <p className="text-default-500">配置比赛的各个阶段（如：资格赛、小组赛、淘汰赛），可保存为草稿或直接发布。</p>
             </div>
 
             {/* Form List */}
@@ -275,7 +275,7 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                         <div className="flex flex-col gap-2">
                             <span className="text-small text-default-500">类型设置</span>
                             <Switch
-                                aria-label="小组赛 (Lobby)"
+                                aria-label="资格赛"
                                 className="py-2"
                                 isSelected={Boolean(roundData.is_lobby)}
                                 size="sm"
@@ -287,12 +287,12 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                                     <Switch.Control>
                                         <Switch.Thumb/>
                                     </Switch.Control>
-                                    <span className="text-small text-foreground">小组赛 (Lobby)</span>
+                                    <span className="text-small text-foreground">资格赛</span>
                                 </Switch.Content>
                             </Switch>
                             {isGroup && (
                                 <Switch
-                                    aria-label="单人预选赛"
+                                    aria-label="单人资格赛"
                                     className="py-2"
                                     isSelected={Boolean(roundData.is_solo_qualifier)}
                                     size="sm"
@@ -304,7 +304,7 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                                         <Switch.Control>
                                             <Switch.Thumb/>
                                         </Switch.Control>
-                                        <span className="text-small text-foreground">单人预选赛</span>
+                                        <span className="text-small text-foreground">单人资格赛</span>
                                     </Switch.Content>
                                 </Switch>
                             )}
