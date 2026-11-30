@@ -202,28 +202,6 @@ const RankLimitCard = ({
     const modeIcon = (mode || "").toLowerCase();
     const modeIconClass = `fa-extra fa-extra-mode-${modeIcon}`;
 
-    const rangeText = hasMin && hasMax
-        ? (
-            <div className="flex items-baseline gap-2">
-                <span className="font-mono text-lg font-black tabular-nums text-zinc-900 dark:text-white">{formatRank(rankMin!)}</span>
-                <span className="text-sm font-bold text-zinc-400">—</span>
-                <span className="font-mono text-lg font-black tabular-nums text-zinc-900 dark:text-white">{formatRank(rankMax!)}</span>
-            </div>
-        )
-        : hasMin
-            ? (
-                <div className="flex items-baseline gap-1.5">
-                    <span className="font-mono text-lg font-black tabular-nums text-zinc-900 dark:text-white">{formatRank(rankMin!)}</span>
-                    <span className="text-sm font-bold text-zinc-400">及以下</span>
-                </div>
-            )
-            : (
-                <div className="flex items-baseline gap-1.5">
-                    <span className="font-mono text-lg font-black tabular-nums text-zinc-900 dark:text-white">{formatRank(rankMax!)}</span>
-                    <span className="text-sm font-bold text-zinc-400">及以上</span>
-                </div>
-            );
-
     const showBar = hasMin && hasMax && hasUserRank;
     const rangeSpan = max - min;
     let barPos = -1;
@@ -234,24 +212,29 @@ const RankLimitCard = ({
 
     return (
         <div className="relative overflow-hidden rounded-xl border border-zinc-200/80 bg-gradient-to-br from-zinc-50 to-white p-4 dark:border-white/10 dark:from-zinc-900/80 dark:to-zinc-900/40">
-            <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M3 3v18h18" />
-                        <path d="m7 14 4-4 4 4 5-5" />
-                    </svg>
-                </div>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">排名限制</span>
-                    <div className="flex items-baseline gap-2">
-                        {rangeText}
-                        {modeIconClass && (
-                            <i className={`${modeIconClass} ml-1 text-sm text-zinc-400 dark:text-zinc-500`} />
-                        )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex max-w-full items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 3v18h18" />
+                            <path d="m7 14 4-4 4 4 5-5" />
+                        </svg>
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">排名限制</span>
+                        <div className="flex flex-wrap items-baseline gap-x-1.5 whitespace-nowrap font-mono text-lg font-black tabular-nums text-zinc-900 dark:text-white">
+                            {hasMin && <span>{formatRank(rankMin!)}</span>}
+                            {hasMin && hasMax && <span className="text-sm font-bold text-zinc-400">—</span>}
+                            {hasMax && <span>{formatRank(rankMax!)}</span>}
+                            {hasMin !== hasMax && (
+                                <span className="font-sans text-sm font-bold text-zinc-400">{hasMin ? "及以下" : "及以上"}</span>
+                            )}
+                            {modeIcon && <i className={`${modeIconClass} text-sm text-zinc-400 dark:text-zinc-500`} />}
+                        </div>
                     </div>
                 </div>
                 {hasUserRank && (
-                    <div className={`ml-auto flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
+                    <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${
                         isInRange
                             ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
                             : "bg-red-500/15 text-red-700 dark:bg-red-500/20 dark:text-red-300"
