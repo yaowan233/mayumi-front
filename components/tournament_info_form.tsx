@@ -418,41 +418,9 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                 </div>
             </FormSection>
 
-            <FormSection title="外链与高级设置" icon={<LinkIcon/>}>
-                <Card variant="secondary">
-                    <Card.Content className="flex flex-col gap-4 p-4">
-                        <div className="flex flex-col gap-1">
-                            <div className="text-sm font-semibold text-warning">Challonge 集成 (可选)</div>
-                            <p className="text-sm text-default-500">仅在需要同步 Challonge 对阵时填写。</p>
-                        </div>
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <TextField>
-                                <Label>API Key</Label>
-                                <Input
-                                    fullWidth
-                                    variant="secondary"
-                                    placeholder="Challonge API Key"
-                                    value={formData.challonge_api_key ?? ""}
-                                    onChange={(event) => setFormData({...formData, challonge_api_key: event.target.value})}
-                                />
-                            </TextField>
-                            <TextField>
-                                <Label>Tournament URL</Label>
-                                <Input
-                                    fullWidth
-                                    variant="secondary"
-                                    placeholder="e.g. c4cc"
-                                    value={formData.challonge_tournament_url ?? ""}
-                                    onChange={(event) => setFormData({...formData, challonge_tournament_url: event.target.value})}
-                                />
-                            </TextField>
-                        </div>
-                    </Card.Content>
-                </Card>
-
+            <FormSection title="外部链接" icon={<LinkIcon/>}>
                 <div className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-4">
-                        <span className="text-sm font-semibold text-default-500">外部链接列表</span>
+                    <div className="flex justify-end">
                         <Button size="sm" variant="secondary" onPress={() => setFormData({...formData, links: [...formData.links, {name: "", url: ""}]})}>
                             添加链接
                         </Button>

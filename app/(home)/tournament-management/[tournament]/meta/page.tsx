@@ -48,8 +48,6 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
         staff_registration_info: '',
         tournament_schedule_info: '',
         registration_info: '',
-        challonge_api_key: undefined,
-        challonge_tournament_url: undefined,
         referee: true,
         commentator: true,
         streamer: true,
@@ -74,7 +72,10 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
                     setTournamentName(managedTournamentName);
                     setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
                     setIsApproved(managedTournament?.status === "approved");
-                    const draft = await getDraftSection<TournamentInfo>(managedTournamentName, "meta");
+                    const draft = await getDraftSection<TournamentInfo & Record<string, unknown>>(managedTournamentName, "meta");
+                    // Older drafts can still include retired integration settings.
+                    delete draft.data.challonge_api_key;
+                    delete draft.data.challonge_tournament_url;
                     setFormData(draft.data);
                 } catch (e) {
                     setErrMsg("无法加载赛事信息，请刷新重试");

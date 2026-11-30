@@ -460,46 +460,44 @@ const MapEditCard = ({map, index, onChange, onDelete}: any) => {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-2 px-4 pb-4">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-default-500">额外信息 (可选)</span>
-                        <Button size="sm" variant="ghost" onPress={() => {
-                            const newExtra = [...(map.extra || []), ""];
-                            onChange({...map, extra: newExtra});
-                        }}>
-                            + 添加
-                        </Button>
-                    </div>
-
-                    {map.extra?.map((info: string, i: number) => (
-                        <div key={i} className="flex gap-2">
-                            <Input
-                                variant="secondary"
-                                fullWidth
-                                value={info}
-                                onChange={(e) => {
-                                    const newExtra = [...map.extra];
-                                    newExtra[i] = e.target.value;
-                                    onChange({...map, extra: newExtra});
-                                }}
-                            />
-                            <Button isIconOnly size="sm" variant="danger" onPress={() => {
-                                const newExtra = map.extra.filter((_: any, idx: number) => idx !== i);
-                                onChange({...map, extra: newExtra});
-                            }}>
-                                <span className="text-lg">-</span>
-                            </Button>
-                        </div>
-                    ))}
-
-                    {(!map.extra || map.extra.length === 0) && (
-                        <span className="text-[11px] italic text-default-400 opacity-70">暂无额外描述 (如: Speed, low AR)</span>
-                    )}
-                </div>
+                <MapTagsEditor key={`${map.mod}-${map.number}-${map.map_id}`} tags={map.extra ?? []} onChange={(extra) => onChange({...map, extra})}/>
             </Card.Content>
         </Card>
     );
 };
+
+function MapTagsEditor({tags, onChange}: {tags: string[]; onChange: (tags: string[]) => void}) {
+    const [draft, setDraft] = useState("");
+    const [error, setError] = useState("");
+    const values = tags.map(tag => tag.trim()).filter(Boolean);
+
+    return (
+        <form className="flex flex-wrap items-center gap-2 px-4 pb-4" onSubmit={(event) => {
+            event.preventDefault();
+            const tag = draft.trim();
+            if (!tag) return;
+            if (values.some(value => value.toLowerCase() === tag.toLowerCase())) {
+                setError("该标签已添加");
+                return;
+            }
+            onChange([...values, tag]);
+            setDraft("");
+            setError("");
+        }}>
+            {values.map((tag, index) => (
+                <button key={index} type="button" aria-label={`移除 ${tag}`}
+                    className="flex max-w-full items-center gap-2 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 hover:bg-blue-100 dark:bg-blue-400/15 dark:text-blue-200"
+                    onClick={() => { onChange(values.filter((_, i) => i !== index)); setError(""); }}>
+                    <span className="[overflow-wrap:anywhere]">{tag}</span><span aria-hidden="true">×</span>
+                </button>
+            ))}
+            <Input aria-label="添加谱面标签" placeholder="输入标签，按回车添加" variant="secondary" className="min-w-36 flex-1"
+                value={draft} onChange={(event) => { setDraft(event.target.value); setError(""); }}/>
+            <Button type="submit" size="sm" variant="secondary" isDisabled={!draft.trim()}>添加</Button>
+            {error && <p role="status" className="w-full text-xs text-danger">{error}</p>}
+        </form>
+    );
+}
 
 function validateModOrder(tournamentMaps: TournamentMap[]): boolean {
     for (let i = 0; i < tournamentMaps.length; i++) {

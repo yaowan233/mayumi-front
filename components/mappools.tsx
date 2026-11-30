@@ -411,6 +411,7 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
 const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string }) => {
     const modStyle = getModColor(mod);
     const modCode = `${mod}${map.number ?? index + 1}`;
+    const tags = map.extra?.map(tag => tag.trim()).filter(Boolean) ?? [];
     const [showOverlay, setShowOverlay] = useState(false);
     const [copiedAction, setCopiedAction] = useState<"id" | "mp" | null>(null);
 
@@ -420,11 +421,11 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
         window.setTimeout(() => setCopiedAction((current) => current === action ? null : current), 1200);
     };
 
-    return (
+    const cover = (
         <div
             role="button"
             tabIndex={0}
-            className="group relative h-[210px] w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-800 shadow-md transition-shadow duration-300 hover:shadow-2xl dark:border-white/[0.06] dark:bg-zinc-950 sm:w-[380px]"
+            className="group relative h-[208px] overflow-hidden bg-zinc-800 dark:bg-zinc-950"
             onClick={() => setShowOverlay((value) => !value)}
             onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") setShowOverlay((value) => !value);
@@ -458,15 +459,6 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
                         <span className="max-w-[60%] truncate font-bold text-white drop-shadow-sm">[{map.diff_name}]</span>
                         <span className="max-w-[35%] truncate text-right text-xs text-zinc-300">{map.mapper}</span>
                     </div>}
-                    {map.extra && map.extra.length > 0 && (
-                        <div className="mb-1 flex flex-wrap gap-1.5">
-                            {map.extra.map((tag) => (
-                                <span key={tag} className="rounded border border-white/10 bg-white/10 px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-zinc-100 shadow-sm backdrop-blur-md">
-                                    {tag}
-                                </span>
-                            ))}
-                        </div>
-                    )}
                     {!map.metadata_pending && <div className="mt-auto grid grid-cols-4 gap-1 rounded-md border border-white/5 bg-black/40 px-1 py-1 font-mono text-[11px] text-zinc-200 backdrop-blur-md">
                         <span className="text-center">CS {map.cs}</span>
                         <span className="text-center">AR {map.ar}</span>
@@ -482,18 +474,18 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
                 </div>
                 <div className="flex items-center gap-4">
                     <IconButton
-                        label={copiedAction === "id" ? "地图 ID 已复制" : "复制地图 ID"}
+                        label={copiedAction === "id" ? "谱面 ID 已复制" : "复制谱面 ID"}
                         onClick={() => handleCopy(map.map_id, "id")}
                     >
                         {copiedAction === "id" ? <span className="text-xs font-black">已复制</span> : <CopyIcon className="text-xl"/>}
                     </IconButton>
                     <IconButton
-                        label={copiedAction === "mp" ? "MP 指令已复制" : "复制 MP 指令"}
+                        label={copiedAction === "mp" ? "选图指令已复制" : "复制选图指令"}
                         onClick={() => handleCopy(`!mp map ${map.map_id}`, "mp")}
                     >
                         <span className="text-sm font-bold">{copiedAction === "mp" ? "已复制" : "MP"}</span>
                     </IconButton>
-                    <IconButton label={map.metadata_pending ? "查看官网谱面" : "Download"} href={map.metadata_pending ? `https://osu.ppy.sh/b/${map.map_id}` : `https://osu.direct/api/d/${map.map_set_id}`}>
+                    <IconButton label={map.metadata_pending ? "查看官网谱面" : "下载谱面"} href={map.metadata_pending ? `https://osu.ppy.sh/b/${map.map_id}` : `https://osu.direct/api/d/${map.map_set_id}`}>
                         <DownloadIcon className="text-xl"/>
                     </IconButton>
                 </div>
@@ -501,14 +493,27 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
                     href={`https://osu.ppy.sh/b/${map.map_id}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="border-b border-transparent pb-0.5 text-xs font-bold uppercase tracking-widest text-white/50 transition-colors hover:border-white/50 hover:text-white"
+                    className="border-b border-transparent pb-0.5 text-sm font-bold text-white/80 transition-colors hover:border-white/50 hover:text-white"
                     onClick={(event) => event.stopPropagation()}
                 >
-                    View on osu! website
+                    在 osu! 官网查看
                 </a>
             </div>
             <div className="absolute bottom-0 left-0 top-0 z-20 w-1 transition-all duration-300 group-hover:w-1.5" style={{backgroundColor: modStyle.hex}}/>
         </div>
+    );
+
+    return (
+        <article className="w-full self-start overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-md transition-shadow duration-300 hover:shadow-2xl dark:border-white/[0.06] dark:bg-zinc-900 sm:w-[380px]">
+            {cover}
+            {tags.length > 0 && (
+                <ul aria-label="谱面标签" className="flex flex-wrap gap-2 border-t border-zinc-200 px-4 py-3 dark:border-white/10">
+                    {tags.map((tag, index) => (
+                        <li key={index} className="max-w-full rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 [overflow-wrap:anywhere] dark:bg-blue-400/15 dark:text-blue-200">{tag}</li>
+                    ))}
+                </ul>
+            )}
+        </article>
     );
 };
 

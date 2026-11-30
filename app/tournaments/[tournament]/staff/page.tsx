@@ -86,8 +86,7 @@ export default function StaffPage() {
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-8">
             <div className="mb-4 border-b border-zinc-200 pb-8 text-center dark:border-white/[0.08]">
-                <h1 className="mb-2 text-4xl font-black tracking-tight text-foreground">STAFF TEAM</h1>
-                <p className="text-sm font-medium text-default-500">The people behind the scenes</p>
+                <h1 className="text-4xl font-black tracking-tight text-foreground">工作人员</h1>
             </div>
 
             <div className="grid grid-cols-1 gap-12">

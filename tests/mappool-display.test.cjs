@@ -46,6 +46,16 @@ test("older responses without an explicit number retain sequential labels", () =
     assert.match(text(MapComponent({map: {map_id: 101}, index: 1, mod: "NM"})), /NM2/);
 });
 
+test("map tags stay outside the interactive cover and empty tags take no space", () => {
+    const render = extra => MapComponent({map: {map_id: 101, extra}, index: 0, mod: "RC"});
+    const tree = render([" low AR ", "  ", "注意变速"]);
+    const [cover] = elements(tree, node => node.props.role === "button");
+    assert.doesNotMatch(text(cover), /low AR|注意变速/);
+    assert.doesNotMatch(text(tree), /额外信息|谱面类型/);
+    assert.deepEqual(elements(tree, node => node.type === "li").map(text), ["low AR", "注意变速"]);
+    for (const extra of [undefined, [], ["  "]]) assert.equal(elements(render(extra), node => node.type === "ul").length, 0);
+});
+
 test("batch download reports pending maps instead of silently exporting an incomplete pool", async () => {
     const start = source.indexOf("    const handleDownloadAll =");
     const body = source.slice(start, source.indexOf("\n    return (", start));

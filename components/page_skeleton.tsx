@@ -74,7 +74,7 @@ export function ParticipantsSkeleton() {
 
 export function StaffSkeleton() {
     return <LoadingFrame className="mx-auto max-w-7xl px-4 py-8" label="正在加载工作人员">
-        <div className="mb-14 space-y-3 border-b border-zinc-200 pb-8 dark:border-white/[0.08]"><Block className="mx-auto h-10 w-60 max-w-full"/><Block className="mx-auto h-4 w-52 max-w-full"/></div>
+        <div className="mb-14 border-b border-zinc-200 pb-8 dark:border-white/[0.08]"><Block className="mx-auto h-10 w-36 max-w-full"/></div>
         <div className="space-y-12">{[0, 1].map(role => <section key={role} className="space-y-5">
             <div className="flex items-center gap-3 border-b border-zinc-200 pb-3 dark:border-white/[0.08]"><Block className="h-7 w-1.5"/><Block className="h-7 w-32"/><Block className="h-6 w-8"/></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

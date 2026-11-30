@@ -1106,8 +1106,6 @@ export interface TournamentInfo {
     scheduler: boolean;
     map_tester: boolean;
     mode: string;
-    challonge_api_key?: string;
-    challonge_tournament_url?: string;
     is_verified?: boolean;
     qq_group?: number;
     status: TournamentStatus;
