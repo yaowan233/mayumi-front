@@ -1,4 +1,4 @@
-import { parseFilters, matchesFilters, type Filters, type Recommendation } from "@/lib/recommendation";
+import { parseFilters, matchesFilters, recommendationResultLimit, type Filters, type Recommendation } from "@/lib/recommendation";
 import { loadBeatmapMetadata } from "@/lib/beatmap-metadata";
 import { cookies } from "next/headers";
 import { siteConfig } from "@/config/site";
@@ -75,7 +75,7 @@ async function computeRecommendations(filters: Filters, signal: AbortSignal) {
         if (!response.ok) throw new Error("upstream unavailable");
         const data = await response.json();
         if (data.algorithm_version !== (personal ? "personal-filtered-v1" : "custom-conditions-v1") || !Array.isArray(data.items)
-            || data.items.length > (personal ? 20 : 24) || !Number.isInteger(data.fetched_candidates)
+            || data.items.length > recommendationResultLimit || !Number.isInteger(data.fetched_candidates)
             || !Array.isArray(data.possibly_truncated_mods)) throw new Error("invalid response");
         const metadata = await loadBeatmapMetadata(data.items.filter((item: CustomItem) => item && (!item.title || !item.artist || !item.version || !item.beatmapset_id)).map((item: CustomItem) => item.beatmap_id));
         const items: Recommendation[] = data.items.map((original: CustomItem) => {

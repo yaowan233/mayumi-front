@@ -2,6 +2,7 @@ import { parseFeatureRanges } from "./recommendation-features.ts";
 import type { ProfileReference } from "./profile-reference.ts";
 
 export const modes = ["osu", "taiko", "fruits", "mania"] as const;
+export const recommendationResultLimit = 50;
 export type Mode = typeof modes[number];
 export const maniaKeyCounts = [4, 5, 6, 7, 8, 9, 10] as const;
 export type Filters = {
@@ -175,7 +176,7 @@ export function parseFilters(params: URLSearchParams): Filters {
 export function toCustomRequest(filters: Filters) {
     if (filters.source === "personal") return {
         player_id: Number(filters.uid), mode: filters.mode, target: filters.target,
-        candidate_limit: 500, result_limit: 20,
+        candidate_limit: 500, result_limit: recommendationResultLimit,
         min_stars: filters.minStars, max_stars: filters.maxStars, max_length: filters.maxLength,
         mods: requestedMods(filters),
         exclude_recorded_plays: filters.excludeRecordedPlays,
@@ -200,7 +201,7 @@ export function toCustomRequest(filters: Filters) {
         preferred_stars: filters.preferredStars ? Number(filters.preferredStars) : null,
         preferred_bpm: filters.preferredBpm ? Number(filters.preferredBpm) : null,
         preferred_length: filters.preferredLength ? Number(filters.preferredLength) : null,
-        diversity: filters.diversity, candidate_limit: 500, result_limit: 24, exclude_recorded_plays: filters.excludeRecordedPlays,
+        diversity: filters.diversity, candidate_limit: 500, result_limit: recommendationResultLimit, exclude_recorded_plays: filters.excludeRecordedPlays,
     };
 }
 

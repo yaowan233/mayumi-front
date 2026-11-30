@@ -52,7 +52,7 @@ test("multiple Mod combinations reach the engine and strictly filter results", (
 test("personal defaults preserve engine defaults with Mania limited to speed mods", () => {
     for (const mode of ["osu", "taiko", "fruits", "mania"] as const) {
         assert.deepEqual(toCustomRequest(personalDefaults(3162675, mode)), {
-            player_id: 3162675, mode, target: "balanced", candidate_limit: 500, result_limit: 20,
+            player_id: 3162675, mode, target: "balanced", candidate_limit: 500, result_limit: 50,
             min_stars: 0, max_stars: 20, max_length: 3600,
             mods: mode === "mania" ? ["NM", "DT", "HT"] : ["NM", "DT", "HT", "HD", "HR", "HDDT", "HDHR"],
             exclude_recorded_plays: true, include_converts: ["fruits", "taiko"].includes(mode),
@@ -101,6 +101,9 @@ test("catch excludes converts unless explicitly enabled", () => {
 
 test("defaults and boundary values match", () => {
     assert.deepEqual(parseFilters(new URLSearchParams()), defaults);
+    for (const mode of ["osu", "taiko", "fruits", "mania"]) {
+        assert.equal(toCustomRequest(parseFilters(new URLSearchParams({ mode }))).result_limit, 50);
+    }
     assert.ok(matchesFilters(item, { ...defaults, minStars: 5, maxStars: 5, maxLength: 180 }));
     assert.ok(!matchesFilters(item, { ...defaults, maxLength: 179 }));
 });
