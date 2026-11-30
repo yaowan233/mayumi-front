@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import JSZip from "jszip";
 import {downloadBeatmapset, type MirrorPreference} from "@/lib/mappool-download";
@@ -73,11 +74,12 @@ const IconButton = ({
     onClick?: () => void;
     href?: string;
 }) => {
+    const t = useTranslations();
     const className = "inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-lg backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/30 hover:shadow-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60";
 
     if (href) {
         return (
-            <a className={className} href={href} target="_blank" rel="noreferrer" title={label} aria-label={label} onClick={(event) => event.stopPropagation()}>
+            <a className={className} href={href} target="_blank" rel="noreferrer" title={t(label)} aria-label={t(label)} onClick={(event) => event.stopPropagation()}>
                 {children}
             </a>
         );
@@ -87,8 +89,8 @@ const IconButton = ({
         <button
             type="button"
             className={className}
-            title={label}
-            aria-label={label}
+            title={t(label)}
+            aria-label={t(label)}
             onClick={(event) => {
                 event.stopPropagation();
                 onClick?.();
@@ -108,6 +110,7 @@ const DownloadMenu = ({
     disabled: boolean;
     onDownload: (source: DownloadSource) => void;
 }) => {
+    const t = useTranslations();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement | null>(null);
     const mapCount = stage.mod_bracket.reduce((acc, cur) => acc + cur.maps.length, 0);
@@ -135,7 +138,7 @@ const DownloadMenu = ({
                 onClick={() => setOpen((value) => !value)}
             >
                 <MultiDownloadIcon className="text-xl"/>
-                下载图池 ({mapCount})
+                {t("下载图池 (")}{mapCount})
                 <ChevronDownIcon className="text-sm"/>
             </button>
             {open && (
@@ -150,8 +153,8 @@ const DownloadMenu = ({
                                 onDownload(option.key);
                             }}
                         >
-                            <span className="block text-sm font-bold">{option.title}</span>
-                            <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{option.desc}</span>
+                            <span className="block text-sm font-bold">{t(option.title)}</span>
+                            <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{t(option.desc)}</span>
                         </button>
                     ))}
                 </div>
@@ -163,6 +166,7 @@ const DownloadMenu = ({
 type DownloadSource = MirrorPreference | "official-txt";
 
 const CopyMappoolButton = ({stage}: {stage: Stage}) => {
+    const t = useTranslations();
     const [copyState, setCopyState] = useState<"idle" | "copying" | "success" | "error">("idle");
     const mapIds = stage.mod_bracket.flatMap((bracket) => bracket.maps.map((map) => String(map.map_id ?? "").trim()))
         .filter((id) => /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0);
@@ -181,15 +185,15 @@ const CopyMappoolButton = ({stage}: {stage: Stage}) => {
 
     return (
         <>
-            <Button variant="primary" className="h-10 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-primary/90" isDisabled={mapIds.length === 0} isPending={copyState === "copying"} onPress={handleCopy} aria-label={`复制 ${stage.stage_name} 图池 ID`}>
+            <Button variant="primary" className="h-10 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-primary/90" isDisabled={mapIds.length === 0} isPending={copyState === "copying"} onPress={handleCopy} aria-label={t("复制 {0} 图池 ID", stage.stage_name)}>
                 <span aria-hidden="true"><CopyIcon className="text-base"/></span>
-                {copyState === "success" ? "已复制图池 ID" : "复制图池 ID"}
+                {copyState === "success" ? t("已复制图池 ID") : t("复制图池 ID")}
             </Button>
-            {copyState === "success" && <p role="status" className="sr-only">已复制 {stage.stage_name} 的 {mapIds.length} 个谱面 ID</p>}
+            {copyState === "success" && <p role="status" className="sr-only">{t("已复制 {0} 的 {1} 个谱面 ID", stage.stage_name, mapIds.length)}</p>}
             {copyState === "error" && (
                 <div className="order-last flex w-full flex-col gap-2">
-                    <p role="alert" className="text-sm text-danger">自动复制失败，请重试或选中下方 ID 手动复制。</p>
-                    <TextArea aria-label={`${stage.stage_name} 图池 ID`} fullWidth readOnly rows={5} value={text} onFocus={(event) => event.target.select()}/>
+                    <p role="alert" className="text-sm text-danger">{t("自动复制失败，请重试或选中下方 ID 手动复制。")}</p>
+                    <TextArea aria-label={t("{0} 图池 ID", stage.stage_name)} fullWidth readOnly rows={5} value={text} onFocus={(event) => event.target.select()}/>
                 </div>
             )}
         </>
@@ -197,6 +201,7 @@ const CopyMappoolButton = ({stage}: {stage: Stage}) => {
 };
 
 export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
+    const t = useTranslations();
     const searchParams = useSearchParams();
     const params = useParams();
     const tournamentAbbr = params?.tournament ? decodeURIComponent(params.tournament as string) : "Tournament";
@@ -226,7 +231,7 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
 
     const handleDownloadAll = async (stage: Stage, source: DownloadSource) => {
         if (stage.mod_bracket.some(bracket => bracket.maps.some(map => map.metadata_pending))) {
-            alert("部分谱面信息待同步，请稍后刷新后再下载图池。");
+            alert(t("部分谱面信息待同步，请稍后刷新后再下载图池。"));
             return;
         }
         const mapsToDownload: { map_set_id: string; filename: string }[] = [];
@@ -246,7 +251,7 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
         });
 
         if (mapsToDownload.length === 0) {
-            alert("没有可下载的地图");
+            alert(t("没有可下载的地图"));
             return;
         }
 
@@ -315,14 +320,14 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
 
             saveAs(content, `[${tournamentAbbr}] ${stage.stage_name} Pack_${source}.zip`);
             if (failedDownloads.length > 0) {
-                alert(`图池下载不完整：${mapsToDownload.length - failedDownloads.length}/${mapsToDownload.length} 个谱面集成功。\n失败的谱面已附错误说明和官网下载链接：\n${failedDownloads.join("\n")}`);
+                alert(t("图池下载不完整：{0}/{1} 个谱面集成功。\n失败的谱面已附错误说明和官网下载链接：\n{2}", mapsToDownload.length - failedDownloads.length, mapsToDownload.length, failedDownloads.join("\n")));
             }
             setDownloadState((prev) => ({...prev, text: failedDownloads.length ? "已保存部分图池，请查看失败列表" : "下载完成！", progress: 100}));
             await delay(1000);
             setDownloadState((prev) => ({...prev, isOpen: false}));
         } catch (e) {
             console.error(e);
-            alert("下载过程中出现错误");
+            alert(t("下载过程中出现错误"));
             setDownloadState((prev) => ({...prev, isOpen: false}));
         }
     };
@@ -332,10 +337,10 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
             {downloadState.isOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-white/[0.08] dark:bg-zinc-950 dark:text-zinc-100">
-                        <h3 className="text-lg font-black">图池批量下载中</h3>
+                        <h3 className="text-lg font-black">{t("图池批量下载中")}</h3>
                         <div className="mt-5 flex flex-col gap-4">
                             <div className="flex justify-between gap-4 text-sm text-zinc-500 dark:text-zinc-400">
-                                <span>{downloadState.text}</span>
+                                <span>{t.feedback(downloadState.text)}</span>
                                 <span>{downloadState.progress.toFixed(2)}%</span>
                             </div>
                             <div className="h-3 overflow-hidden rounded-full bg-white/10">
@@ -344,7 +349,7 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
                                     style={{width: `${Math.min(100, Math.max(0, downloadState.progress))}%`}}
                                 />
                             </div>
-                            <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">当前并发下载数：5 | 请不要关闭此页面</p>
+                            <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">{t("当前并发下载数：5 | 请不要关闭此页面")}</p>
                         </div>
                     </div>
                 </div>
@@ -409,6 +414,7 @@ export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
 };
 
 const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string }) => {
+    const t = useTranslations();
     const modStyle = getModColor(mod);
     const modCode = `${mod}${map.number ?? index + 1}`;
     const tags = map.extra?.map(tag => tag.trim()).filter(Boolean) ?? [];
@@ -448,14 +454,14 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
                         {modCode}
                     </span>
                     <div className="rounded-lg border border-white/5 bg-black/50 px-2 py-1 text-sm font-bold text-yellow-400 shadow-sm backdrop-blur-md">
-                        {map.metadata_pending ? "待同步" : `★ ${map.star_rating}`}
+                        {map.metadata_pending ? t("待同步") : `★ ${map.star_rating}`}
                     </div>
                 </div>
                 <div className="flex flex-col gap-1">
                     <div className="line-clamp-1 text-xl font-black leading-tight text-white drop-shadow-md" title={map.map_name}>
                         {map.map_name}
                     </div>
-                    {map.metadata_pending ? <p className="mb-1 text-sm text-zinc-300">谱面信息待同步</p> : <div className="mb-1 flex items-center justify-between text-sm">
+                    {map.metadata_pending ? <p className="mb-1 text-sm text-zinc-300">{t("谱面信息待同步")}</p> : <div className="mb-1 flex items-center justify-between text-sm">
                         <span className="max-w-[60%] truncate font-bold text-white drop-shadow-sm">[{map.diff_name}]</span>
                         <span className="max-w-[35%] truncate text-right text-xs text-zinc-300">{map.mapper}</span>
                     </div>}
@@ -474,18 +480,18 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
                 </div>
                 <div className="flex items-center gap-4">
                     <IconButton
-                        label={copiedAction === "id" ? "谱面 ID 已复制" : "复制谱面 ID"}
+                        label={copiedAction === "id" ? t("谱面 ID 已复制") : t("复制谱面 ID")}
                         onClick={() => handleCopy(map.map_id, "id")}
                     >
-                        {copiedAction === "id" ? <span className="text-xs font-black">已复制</span> : <CopyIcon className="text-xl"/>}
+                        {copiedAction === "id" ? <span className="text-xs font-black">{t("已复制")}</span> : <CopyIcon className="text-xl"/>}
                     </IconButton>
                     <IconButton
-                        label={copiedAction === "mp" ? "选图指令已复制" : "复制选图指令"}
+                        label={copiedAction === "mp" ? t("选图指令已复制") : t("复制选图指令")}
                         onClick={() => handleCopy(`!mp map ${map.map_id}`, "mp")}
                     >
-                        <span className="text-sm font-bold">{copiedAction === "mp" ? "已复制" : "MP"}</span>
+                        <span className="text-sm font-bold">{copiedAction === "mp" ? t("已复制") : "MP"}</span>
                     </IconButton>
-                    <IconButton label={map.metadata_pending ? "查看官网谱面" : "下载谱面"} href={map.metadata_pending ? `https://osu.ppy.sh/b/${map.map_id}` : `https://osu.direct/api/d/${map.map_set_id}`}>
+                    <IconButton label={map.metadata_pending ? t("查看官网谱面") : t("下载谱面")} href={map.metadata_pending ? `https://osu.ppy.sh/b/${map.map_id}` : `https://osu.direct/api/d/${map.map_set_id}`}>
                         <DownloadIcon className="text-xl"/>
                     </IconButton>
                 </div>
@@ -496,7 +502,7 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
                     className="border-b border-transparent pb-0.5 text-sm font-bold text-white/80 transition-colors hover:border-white/50 hover:text-white"
                     onClick={(event) => event.stopPropagation()}
                 >
-                    在 osu! 官网查看
+                    {t("在 osu! 官网查看")}
                 </a>
             </div>
             <div className="absolute bottom-0 left-0 top-0 z-20 w-1 transition-all duration-300 group-hover:w-1.5" style={{backgroundColor: modStyle.hex}}/>
@@ -507,7 +513,7 @@ const MapComponent = ({map, index, mod}: { map: Map; index: number; mod: string 
         <article className="w-full self-start overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-md transition-shadow duration-300 hover:shadow-2xl dark:border-white/[0.06] dark:bg-zinc-900 sm:w-[380px]">
             {cover}
             {tags.length > 0 && (
-                <ul aria-label="谱面标签" className="flex flex-wrap gap-2 border-t border-zinc-200 px-4 py-3 dark:border-white/10">
+                <ul aria-label={t("谱面标签")} className="flex flex-wrap gap-2 border-t border-zinc-200 px-4 py-3 dark:border-white/10">
                     {tags.map((tag, index) => (
                         <li key={index} className="max-w-full rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 [overflow-wrap:anywhere] dark:bg-blue-400/15 dark:text-blue-200">{tag}</li>
                     ))}

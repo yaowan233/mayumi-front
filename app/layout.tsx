@@ -7,54 +7,60 @@ import { Providers } from "./providers";
 import clsx from "clsx";
 import { UserProvider } from "@/app/user_context";
 import React from "react";
+import {LanguageProvider} from "@/components/language";
+import {getLocale, getTranslations} from "@/lib/i18n/server";
 
 // 1. 配置 Metadata (SEO & 社交分享)
-export const metadata: Metadata = {
-    // 设置基础 URL，解决 OG Image 相对路径问题
-    metadataBase: new URL(siteConfig.web_url),
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getLocale();
+    const t = await getTranslations();
+    return {
+        // 设置基础 URL，解决 OG Image 相对路径问题
+        metadataBase: new URL(siteConfig.web_url),
 
-    title: {
-        default: siteConfig.name,
-        template: `%s - ${siteConfig.name}`,
-    },
-    description: siteConfig.description,
-
-    keywords: ["osu", "tournament", "mania", "catch", "taiko", "mayumi", "manager"],
-
-    authors: [
-        {
-            name: "yaowan233",
-            url: "https://github.com/yaowan233",
+        title: {
+            default: siteConfig.name,
+            template: `%s - ${siteConfig.name}`,
         },
-    ],
+        description: t(siteConfig.description),
 
-    // 图标设置
-    // Next.js 会自动识别 app/favicon.ico 和 app/icon.png
-    // 这里显式声明是为了保险
-    icons: {
-        icon: "/favicon.ico",
-        apple: "/apple-icon.png", // 对应你 public 或 app 下的文件
-    },
+        keywords: ["osu", "tournament", "mania", "catch", "taiko", "mayumi", "manager"],
 
-    // OpenGraph (Discord/QQ 分享预览)
-    openGraph: {
-        type: "website",
-        locale: "zh_CN",
-        url: siteConfig.web_url,
-        title: siteConfig.name,
-        description: siteConfig.description,
-        siteName: siteConfig.name,
-        // 如果你有 public/og-image.png，可以在这里配置
-        // images: [
-        //   {
-        //     url: `/og-image.png`,
-        //     width: 1200,
-        //     height: 630,
-        //     alt: siteConfig.name,
-        //   },
-        // ],
-    },
-};
+        authors: [
+            {
+                name: "yaowan233",
+                url: "https://github.com/yaowan233",
+            },
+        ],
+
+        // 图标设置
+        // Next.js 会自动识别 app/favicon.ico 和 app/icon.png
+        // 这里显式声明是为了保险
+        icons: {
+            icon: "/favicon.ico",
+            apple: "/apple-icon.png", // 对应你 public 或 app 下的文件
+        },
+
+        // OpenGraph (Discord/QQ 分享预览)
+        openGraph: {
+            type: "website",
+            locale: locale === "en" ? "en_US" : "zh_CN",
+            url: siteConfig.web_url,
+            title: siteConfig.name,
+            description: t(siteConfig.description),
+            siteName: siteConfig.name,
+            // 如果你有 public/og-image.png，可以在这里配置
+            // images: [
+            //   {
+            //     url: `/og-image.png`,
+            //     width: 1200,
+            //     height: 630,
+            //     alt: siteConfig.name,
+            //   },
+            // ],
+        },
+    };
+}
 
 // 2. 配置 Viewport (移动端体验)
 export const viewport: Viewport = {
@@ -68,13 +74,15 @@ export const viewport: Viewport = {
     userScalable: false, // 禁止缩放，体验更像 Native App
 };
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
+    const locale = await getLocale();
+    const t = await getTranslations();
     return (
-        <html lang="zh" suppressHydrationWarning>
+        <html lang={locale} suppressHydrationWarning>
             <body
                 className={clsx(
                     "min-h-screen bg-background text-foreground font-sans antialiased",
@@ -82,60 +90,62 @@ export default function RootLayout({
                 )}
             >
                 <Providers themeProps={{ attribute: "class", defaultTheme: "system", enableSystem: true }}>
-                    <UserProvider>
-                        <div className="w-full relative flex flex-col min-h-dvh">
-                            <main className="flex-grow w-full">
-                                {children}
-                            </main>
+                    <LanguageProvider initialLocale={locale}>
+                        <UserProvider>
+                            <div className="w-full relative flex flex-col min-h-dvh">
+                                <main className="flex-grow w-full">
+                                    {children}
+                                </main>
 
-                            <footer className="w-full flex flex-col items-center justify-center py-3 border-t border-white/5 mt-10">
-                                <a
-                                    className="flex items-center gap-1 text-current"
-                                    href="https://osu.ppy.sh/users/3162675"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title="yaowan233 OSU主页"
-                                >
-                                    <span className="text-default-600">Coded by</span>
-                                    <p className="text-primary font-bold">yaowan233</p>
-                                </a>
-                                <a
-                                    className="flex items-center gap-1 text-current mt-1"
-                                    href="https://heroui.com?utm_source=next-app-template"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title="heroui.com homepage"
-                                >
-                                    <span className="text-default-600 text-sm">Powered by</span>
-                                    <p className="text-primary text-sm">HeroUI</p>
-                                </a>
-                                <a
-                                    className="mt-2 text-sm text-default-600 hover:underline"
-                                    href="https://beian.miit.gov.cn/"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    沪ICP备2026049450号
-                                </a>
-                                <a
-                                    className="mt-1 flex items-center gap-1 text-sm text-default-600 hover:underline"
-                                    href="https://beian.mps.gov.cn/#/query/webSearch?code=31011202023641"
-                                    rel="noreferrer"
-                                    target="_blank"
-                                >
-                                    <Image
-                                        src="/beian-icon.png"
-                                        alt=""
-                                        width={20}
-                                        height={20}
-                                        className="shrink-0"
-                                        unoptimized
-                                    />
-                                    沪公网安备31011202023641号
-                                </a>
-                            </footer>
-                        </div>
-                    </UserProvider>
+                                <footer className="w-full flex flex-col items-center justify-center py-3 border-t border-white/5 mt-10">
+                                    <a
+                                        className="flex items-center gap-1 text-current"
+                                        href="https://osu.ppy.sh/users/3162675"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title={t("yaowan233 OSU主页")}
+                                    >
+                                        <span className="text-default-600">Coded by</span>
+                                        <p className="text-primary font-bold">yaowan233</p>
+                                    </a>
+                                    <a
+                                        className="flex items-center gap-1 text-current mt-1"
+                                        href="https://heroui.com?utm_source=next-app-template"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title="heroui.com homepage"
+                                    >
+                                        <span className="text-default-600 text-sm">Powered by</span>
+                                        <p className="text-primary text-sm">HeroUI</p>
+                                    </a>
+                                    <a
+                                        className="mt-2 text-sm text-default-600 hover:underline"
+                                        href="https://beian.miit.gov.cn/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        沪ICP备2026049450号
+                                    </a>
+                                    <a
+                                        className="mt-1 flex items-center gap-1 text-sm text-default-600 hover:underline"
+                                        href="https://beian.mps.gov.cn/#/query/webSearch?code=31011202023641"
+                                        rel="noreferrer"
+                                        target="_blank"
+                                    >
+                                        <Image
+                                            src="/beian-icon.png"
+                                            alt=""
+                                            width={20}
+                                            height={20}
+                                            className="shrink-0"
+                                            unoptimized
+                                        />
+                                        沪公网安备31011202023641号
+                                    </a>
+                                </footer>
+                            </div>
+                        </UserProvider>
+                    </LanguageProvider>
                 </Providers>
             </body>
         </html>

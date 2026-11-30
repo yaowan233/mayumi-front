@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -89,6 +90,7 @@ interface StatisticsPublicationStatus {
 }
 
 export default function EditStatisticsPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const tournament_abbr = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
@@ -223,13 +225,13 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
             )
 
             if (!res.ok) {
-                alert(`更新失败: ${await res.text()}`);
+                alert(t("更新失败: {0}", await res.text()));
             } else {
-                alert('数据更新成功！排行榜和统计数据已刷新。');
+                alert(t("数据更新成功！排行榜和统计数据已刷新。"));
                 await Promise.all([fetchAllScores(), fetchPublicationStatus()]);
             }
         } catch (e) {
-            alert("网络请求失败");
+            alert(t("网络请求失败"));
         } finally {
             setIsUpdating(false);
         }
@@ -268,14 +270,14 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 alert("添加失败: " + await res.text());
             }
         } catch (e) {
-            alert("添加失败: 网络错误");
+            alert(t("添加失败: 网络错误"));
         } finally {
             setIsSavingScore(false);
         }
     };
 
     const handleDeleteScore = async (score: TournamentScore) => {
-        if (!confirm("确定要删除这条成绩吗？")) return;
+        if (!confirm(t("确定要删除这条成绩吗？"))) return;
         try {
             const res = await fetch(siteConfig.backend_url + "/api/scores", {
                 method: "DELETE",
@@ -290,13 +292,13 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 alert("删除失败: " + await res.text());
             }
         } catch (e) {
-            alert("删除失败");
+            alert(t("删除失败"));
         }
     };
 
     const handlePublicationChange = async (isPublished: boolean) => {
         if (!selectedRound || !publicationStatus?.is_qualifier) return;
-        if (isPublished && !confirm(`确定公开「${selectedRound}」的结果吗？比赛链接、成绩和排名将对所有人可见。`)) return;
+        if (isPublished && !confirm(t("确定公开「{0}」的结果吗？比赛链接、成绩和排名将对所有人可见。", selectedRound))) return;
 
         setIsChangingPublication(true);
         try {
@@ -311,12 +313,12 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 credentials: "include",
             });
             if (!response.ok) {
-                alert(`操作失败: ${await response.text()}`);
+                alert(t("操作失败: {0}", await response.text()));
                 return;
             }
             setPublicationStatus(await response.json());
         } catch {
-            alert("操作失败: 网络错误");
+            alert(t("操作失败: 网络错误"));
         } finally {
             setIsChangingPublication(false);
         }
@@ -346,9 +348,9 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <DataIcon />
-                    数据管理
+                    {t("数据管理")}
                 </h1>
-                <p className="text-default-500">计算并更新比赛的排行榜、Mod 统计及单图成绩。</p>
+                <p className="text-default-500">{t("计算并更新比赛的排行榜、Mod 统计及单图成绩。")}</p>
             </div>
 
             {/* Content */}
@@ -379,8 +381,8 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                 <RefreshIcon />
                             </div>
                             <div className="flex min-w-0 flex-col">
-                                <h3 className="text-lg font-bold text-foreground">更新 {selectedRound} 数据</h3>
-                                <p className="text-sm text-default-500">从 Bancho 同步最新成绩</p>
+                                <h3 className="text-lg font-bold text-foreground">{t("更新")} {selectedRound} {t("数据")}</h3>
+                                <p className="text-sm text-default-500">{t("从 Bancho 同步最新成绩")}</p>
                             </div>
                         </Card.Header>
 
@@ -389,41 +391,40 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                 className="flex items-start gap-3 rounded-lg border border-default-200 bg-default-100/70 p-4 text-sm leading-relaxed text-default-600 dark:border-white/5 dark:bg-white/[0.04]">
                                 <div className="text-lg mt-0.5 text-primary"><InfoIcon /></div>
                                 <div>
-                                    <p className="font-bold mb-1">操作说明：</p>
+                                    <p className="font-bold mb-1">{t("操作说明：")}</p>
                                     <ul className="list-disc list-inside space-y-1 opacity-80">
-                                        <li>请确保 <span className="font-mono text-primary">赛程管理</span> 中该轮次的所有
-                                            Match Link (MP 链接) 已填写正确。
+                                        <li>{t("请确保")} <span className="font-mono text-primary">{t("赛程管理")}</span> {t("中该轮次的所有 Match Link (MP 链接) 已填写正确。")}
                                         </li>
-                                        <li>保存赛程草稿时会自动抓取 MP 成绩，也可用下方按钮手动重试。</li>
-                                        <li>启用结果公开控制的轮次，成绩更新后会自动转为未公开。</li>
+                                        <li>{t("保存赛程草稿时会自动抓取 MP 成绩，也可用下方按钮手动重试。")}</li>
+                                        <li>{t("启用结果公开控制的轮次，成绩更新后会自动转为未公开。")}</li>
                                     </ul>
                                 </div>
                             </div>
 
                             {isPublicationLoading ? (
                                 <div className="flex items-center gap-2 text-sm text-default-500">
-                                    <Spinner size="sm"/> 正在读取发布状态...
+                                    <Spinner size="sm"/> {t("正在读取发布状态...")}
                                 </div>
                             ) : publicationStatus?.is_qualifier ? (
                                 <div className="flex flex-col gap-4 rounded-lg border border-warning/20 bg-warning/5 p-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex min-w-0 flex-col gap-2">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-bold text-foreground">{selectedRound} · 结果公开</span>
+                                            <span className="font-bold text-foreground">{selectedRound} {t("· 结果公开")}</span>
                                             <Chip
                                                 size="sm"
                                                 color={publicationStatus.is_published ? "success" : "warning"}
                                                 variant="soft"
                                             >
-                                                {publicationStatus.is_published ? "已发布" : "未发布"}
+                                                {publicationStatus.is_published ? t("已发布") : t("未发布")}
                                             </Chip>
                                         </div>
                                         <p className="text-sm text-default-500">
-                                            未公开时，比赛链接、成绩和排名仅供内部核对。确认后统一公开；修改链接或更新成绩后需重新公开。
+                                            {t("未公开时，比赛链接、成绩和排名仅供内部核对。确认后统一公开；修改链接或更新成绩后需重新公开。")}
                                         </p>
                                     </div>
                                     <div className="flex shrink-0 flex-wrap gap-2">
                                         <Button variant="secondary" onPress={openStatisticsPreview}>
-                                            预览统计结果
+                                            {t("预览统计结果")}
                                         </Button>
                                         {publicationStatus.can_publish && (
                                             <Button
@@ -431,7 +432,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                                 isPending={isChangingPublication}
                                                 onPress={() => handlePublicationChange(!publicationStatus.is_published)}
                                             >
-                                                {publicationStatus.is_published ? "撤回公开" : `公开${selectedRound}结果`}
+                                                {publicationStatus.is_published ? t("撤回公开") : t("公开{0}结果", selectedRound)}
                                             </Button>
                                         )}
                                     </div>
@@ -446,12 +447,12 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                     isPending={isUpdating}
                                     onPress={handleUpdateStats}
                                 >
-                                    {isUpdating ? "正在计算数据..." : "立即更新数据"}
+                                    {isUpdating ? t("正在计算数据...") : t("立即更新数据")}
                                 </Button>
 
                                 {isUpdating && (
                                     <span className="text-xs text-default-400 animate-pulse">
-                                        这可能需要几秒钟，请勿关闭页面...
+                                        {t("这可能需要几秒钟，请勿关闭页面...")}
                                     </span>
                                 )}
                             </div>
@@ -466,8 +467,8 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                     <EditIcon />
                                 </div>
                                 <div className="flex min-w-0 flex-col">
-                                    <h3 className="text-lg font-bold text-foreground">成绩管理</h3>
-                                    <p className="text-sm text-default-500">手动添加或删除该轮次的成绩</p>
+                                    <h3 className="text-lg font-bold text-foreground">{t("成绩管理")}</h3>
+                                    <p className="text-sm text-default-500">{t("手动添加或删除该轮次的成绩")}</p>
                                 </div>
                             </div>
                             <Button
@@ -475,7 +476,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                 variant="secondary"
                                 className="shrink-0 font-bold"
                             >
-                                添加成绩
+                                {t("添加成绩")}
                             </Button>
                         </Card.Header>
 
@@ -495,12 +496,12 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                     {isScoresLoading ? (
                                         <tr>
                                             <td colSpan={8} className="px-4 py-10 text-center text-default-500">
-                                                <span className="inline-flex items-center gap-2"><Spinner size="sm"/> 加载中...</span>
+                                                <span className="inline-flex items-center gap-2"><Spinner size="sm"/> {t("加载中...")}</span>
                                             </td>
                                         </tr>
                                     ) : displayScores.length === 0 ? (
                                         <tr>
-                                            <td colSpan={8} className="px-4 py-10 text-center text-default-400">暂无成绩数据</td>
+                                            <td colSpan={8} className="px-4 py-10 text-center text-default-400">{t("暂无成绩数据")}</td>
                                         </tr>
                                     ) : displayScores.map((item) => (
                                         <tr key={`${item.map_id}-${item.player}-${item.start_time}`} className="border-t border-zinc-200/70 transition-colors hover:bg-zinc-50 dark:border-white/[0.06] dark:hover:bg-white/[0.04]">
@@ -535,7 +536,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-8 backdrop-blur-sm" onClick={() => setIsAddScoreOpen(false)}>
                             <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900" onClick={(event) => event.stopPropagation()}>
                                 <div className="border-b border-zinc-200 px-5 py-4 dark:border-white/[0.08]">
-                                    <h2 className="text-lg font-bold text-foreground">添加新成绩</h2>
+                                    <h2 className="text-lg font-bold text-foreground">{t("添加新成绩")}</h2>
                                 </div>
                                 <div className="grid gap-4 px-5 py-4">
                                     <label className="flex flex-col gap-2 text-sm font-semibold text-default-600">
@@ -600,7 +601,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                                 </div>
                                 <div className="flex justify-end gap-2 border-t border-zinc-200 px-5 py-4 dark:border-white/[0.08]">
                                     <Button variant="danger-soft" onPress={() => setIsAddScoreOpen(false)}>
-                                        取消
+                                        {t("取消")}
                                     </Button>
                                     <Button variant="primary" onPress={() => handleAddScore(() => setIsAddScoreOpen(false))} isPending={isSavingScore}>
                                         {({isPending}) => isPending ? "添加中..." : "添加"}
@@ -615,8 +616,8 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 // 空状态
                 <div
                     className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-default-200 dark:border-white/10 rounded-xl">
-                    <p className="text-default-500">暂无轮次信息，请先前往“轮次管理”添加。</p>
-                    <Link href={`/tournament-management/${tournament_abbr}/round`} className="mt-4 no-underline"><Button variant="primary">去添加轮次</Button></Link>
+                    <p className="text-default-500">{t("暂无轮次信息，请先前往“轮次管理”添加。")}</p>
+                    <Link href={`/tournament-management/${tournament_abbr}/round`} className="mt-4 no-underline"><Button variant="primary">{t("去添加轮次")}</Button></Link>
                 </div>
             )}
         </div>

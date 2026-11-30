@@ -1,9 +1,11 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import {Button} from "@heroui/react";
 import {useRouter} from "next/navigation";
 
 export function TournamentLoadError({error}: {error: string}) {
+    const t = useTranslations();
     const router = useRouter();
     return (
             <div className="flex h-[80vh] flex-col items-center justify-center gap-4 px-4 text-center">
@@ -13,9 +15,9 @@ export function TournamentLoadError({error}: {error: string}) {
                         <path d="M12 8v4M12 16h.01" />
                     </svg>
                 </div>
-                <h1 className="text-xl font-bold text-zinc-700 dark:text-zinc-200">{error || "未找到数据"}</h1>
+                <h1 className="text-xl font-bold text-zinc-700 dark:text-zinc-200">{t.feedback(error) || t("未找到数据")}</h1>
                 <Button onPress={() => router.back()} variant="secondary">
-                    返回上一页
+                    {t("返回上一页")}
                 </Button>
             </div>
     );

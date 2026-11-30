@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import Image from "next/image";
 import {useRef, useState} from "react";
@@ -30,6 +31,7 @@ export function ImageUploadField({
     purpose: ImagePurpose;
     description: string;
 }) {
+    const t = useTranslations();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState("");
@@ -70,12 +72,12 @@ export function ImageUploadField({
 
     return (
         <div className="flex flex-col gap-3">
-            <Label>{label}</Label>
+            <Label>{t(label)}</Label>
             <div className={`relative overflow-hidden rounded-xl border border-default-200 bg-default-100 ${isBanner ? "aspect-video w-full max-w-xl" : "h-28 w-28"}`}>
                 {canPreview ? (
                     <Image
                         src={value}
-                        alt={`${label}预览`}
+                        alt={t("{0}预览", t(label))}
                         fill
                         unoptimized
                         sizes={isBanner ? "(max-width: 768px) 100vw, 576px" : "112px"}
@@ -83,7 +85,7 @@ export function ImageUploadField({
                     />
                 ) : (
                     <div className="flex h-full items-center justify-center px-3 text-center text-sm text-default-400">
-                        {value ? "图片链接无效" : "暂无图片"}
+                        {value ? t("图片链接无效") : t("暂无图片")}
                     </div>
                 )}
             </div>
@@ -105,18 +107,18 @@ export function ImageUploadField({
                     onPress={() => fileInputRef.current?.click()}
                 >
                     {!isUploading && <UploadIcon/>}
-                    {isUploading ? "上传中..." : value ? "重新上传" : "选择图片"}
+                    {isUploading ? t("上传中...") : value ? t("重新上传") : t("选择图片")}
                 </Button>
                 {value && (
                     <Button variant="ghost" onPress={() => onChange("")}>
-                        移除图片
+                        {t("移除图片")}
                     </Button>
                 )}
             </div>
-            <Description>{description}；支持 JPG、PNG、WebP，最大 5 MB</Description>
+            <Description>{t(description)}{t("；支持 JPG、PNG、WebP，最大 5 MB")}</Description>
 
             <TextField>
-                <Label className="text-xs text-default-500">或填写图片链接（兼容旧数据）</Label>
+                <Label className="text-xs text-default-500">{t("或填写图片链接（兼容旧数据）")}</Label>
                 <Input
                     fullWidth
                     variant="secondary"
@@ -128,7 +130,7 @@ export function ImageUploadField({
                     }}
                 />
             </TextField>
-            {error && <p className="text-sm text-danger">{error}</p>}
+            {error && <p className="text-sm text-danger">{t.feedback(error)}</p>}
         </div>
     );
 }

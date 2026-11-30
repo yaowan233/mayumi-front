@@ -14,7 +14,8 @@ function elements(node, predicate) {
 }
 function render(tournaments) {
     let state = 0;
-    const mocks = {react: {...React, useContext: () => ({currentUser: {uid: 77}}), useEffect() {},
+    const mocks = {
+        "@/components/language": require("./helpers/locale.cjs"),react: {...React, useContext: () => ({currentUser: {uid: 77}}), useEffect() {},
         useState: () => [state++ === 0 ? tournaments : false, () => {}]},
         'react/jsx-runtime': require('react/jsx-runtime'), 'next/link': {__esModule: true, default: Link},
         '@heroui/react': {Card, Button() {}, Chip() {}, Tooltip() {}, buttonVariants: () => 'button'},

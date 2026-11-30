@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 import React, {useCallback, useContext, useEffect, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
@@ -33,6 +34,7 @@ const RoundIcon = () => (
     </svg>);
 
 export default function EditRoundPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const tournament_abbr = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
@@ -102,7 +104,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
             await saveDraftSection(tournamentName, "rounds", formData);
             draftSaved = true;
             if (!shouldPublish) {
-                alert('轮次草稿已保存，公开页面尚未更新');
+                alert(t("轮次草稿已保存，公开页面尚未更新"));
                 return;
             }
 
@@ -143,9 +145,9 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                 {/* 修复：text-white -> text-foreground */}
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <RoundIcon/>
-                    轮次管理
+                    {t("轮次管理")}
                 </h1>
-                <p className="text-default-500">配置比赛的各个阶段（如：资格赛、小组赛、淘汰赛），可保存为草稿或直接发布。</p>
+                <p className="text-default-500">{t("配置比赛的各个阶段（如：资格赛、小组赛、淘汰赛），可保存为草稿或直接发布。")}</p>
             </div>
 
             {/* Form List */}
@@ -169,7 +171,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                     className="h-16 border-dashed text-default-500 hover:text-primary"
                 >
                     <PlusIcon/>
-                    <span className="font-bold">添加新轮次</span>
+                    <span className="font-bold">{t("添加新轮次")}</span>
                 </Button>
             </div>
 
@@ -178,15 +180,15 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                 className="border border-default-200 bg-background/90 backdrop-blur-md shadow-2xl dark:border-white/10 dark:bg-zinc-900/90">
                 <Card.Content className="flex flex-row items-center justify-between gap-4 px-6 py-4">
                     <div className="flex items-center gap-4">
-                        <Button variant="ghost" onPress={() => router.back()}>取消</Button>
+                        <Button variant="ghost" onPress={() => router.back()}>{t("取消")}</Button>
                         <div className="text-danger font-medium text-sm animate-pulse">
-                            {errMsg && <span>⚠️ {errMsg}</span>}
+                            {errMsg && <span>⚠️ {t.feedback(errMsg)}</span>}
                         </div>
                     </div>
                     <DraftSaveActions
                         pendingAction={pendingAction}
                         canPublish={canPublish}
-                        publishLabel={isApproved ? "保存并发布" : "保存并提交审核"}
+                        publishLabel={isApproved ? t("保存并发布") : t("保存并提交审核")}
                         onSave={() => handleUpdateTournament("save")}
                         onPublish={() => handleUpdateTournament("publish")}
                     />
@@ -206,6 +208,7 @@ interface RoundCardProps {
 }
 
 const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardProps) => {
+    const t = useTranslations();
     return (
         <Card className="transition-colors shadow-sm">
             <Card.Header className="flex flex-row items-center justify-between border-b border-default-200 px-6 py-4 dark:border-white/5">
@@ -214,7 +217,7 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                         {index + 1}
                     </div>
                     <span className="font-bold text-foreground">
-                        {roundData.stage_name || "新轮次"}
+                        {roundData.stage_name || t("新轮次")}
                     </span>
                 </div>
                 <Button
@@ -223,7 +226,7 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                     variant="ghost"
                     onPress={onDelete}
                     className="text-danger opacity-60 hover:bg-danger/10 hover:opacity-100"
-                    aria-label="删除轮次"
+                    aria-label={t("删除轮次")}
                 >
                     <TrashIcon/>
                 </Button>
@@ -233,21 +236,21 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-start">
                     <div className="lg:col-span-4">
                         <TextField isRequired isInvalid={!roundData.stage_name} validationBehavior="aria">
-                            <Label>轮次名称</Label>
+                            <Label>{t("轮次名称")}</Label>
                             <Input
                                 fullWidth
                                 variant="secondary"
-                                placeholder="例如：Qualifiers / Round of 16"
+                                placeholder={t("例如：Qualifiers / Round of 16")}
                                 value={roundData.stage_name}
                                 onChange={e => onChange({...roundData, stage_name: e.target.value})}
                             />
-                            <FieldError>请输入轮次名称</FieldError>
+                            <FieldError>{t("请输入轮次名称")}</FieldError>
                         </TextField>
                     </div>
 
                     <div className="lg:col-span-3">
                         <TextField isRequired isInvalid={!roundData.start_time} validationBehavior="aria">
-                            <Label>开始日期</Label>
+                            <Label>{t("开始日期")}</Label>
                             <Input
                                 fullWidth
                                 type="date"
@@ -255,12 +258,12 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                                 value={roundData.start_time || ''}
                                 onChange={e => onChange({...roundData, start_time: e.target.value})}
                             />
-                            <FieldError>请输入开始日期</FieldError>
+                            <FieldError>{t("请输入开始日期")}</FieldError>
                         </TextField>
                     </div>
                     <div className="lg:col-span-3">
                         <TextField>
-                            <Label>结束日期</Label>
+                            <Label>{t("结束日期")}</Label>
                             <Input
                                 fullWidth
                                 type="date"
@@ -273,9 +276,9 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
 
                     <div className="lg:col-span-2 flex h-full items-end">
                         <div className="flex flex-col gap-2">
-                            <span className="text-small text-default-500">类型设置</span>
+                            <span className="text-small text-default-500">{t("类型设置")}</span>
                             <Switch
-                                aria-label="资格赛"
+                                aria-label={t("资格赛")}
                                 className="py-2"
                                 isSelected={Boolean(roundData.is_lobby)}
                                 size="sm"
@@ -287,12 +290,12 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                                     <Switch.Control>
                                         <Switch.Thumb/>
                                     </Switch.Control>
-                                    <span className="text-small text-foreground">资格赛</span>
+                                    <span className="text-small text-foreground">{t("资格赛")}</span>
                                 </Switch.Content>
                             </Switch>
                             {isGroup && (
                                 <Switch
-                                    aria-label="单人资格赛"
+                                    aria-label={t("单人资格赛")}
                                     className="py-2"
                                     isSelected={Boolean(roundData.is_solo_qualifier)}
                                     size="sm"
@@ -304,7 +307,7 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                                         <Switch.Control>
                                             <Switch.Thumb/>
                                         </Switch.Control>
-                                        <span className="text-small text-foreground">单人资格赛</span>
+                                        <span className="text-small text-foreground">{t("单人资格赛")}</span>
                                     </Switch.Content>
                                 </Switch>
                             )}

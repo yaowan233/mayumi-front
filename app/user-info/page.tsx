@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+
+import {useTranslations} from "@/components/language";
 
 import {ScoreRankA, ScoreRankS, ScoreRankSS, ScoreRankX, ScoreRankXH} from "@/app/user-info/score-rank";
 import RankDisplay from "@/app/user-info/rank-display";
@@ -28,6 +30,7 @@ const MODE_LIST: ModeData[] = [
 const mutedClass = "text-zinc-500 dark:text-zinc-400";
 
 export default function TournamentHomePage() {
+    const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
     const [userInfo, setUserInfo] = useState<User | null>(null);
     const [selectedMode, setSelectedMode] = useState<GameMode>("osu");
@@ -90,7 +93,7 @@ export default function TournamentHomePage() {
                                 onClick={() => setSelectedMode(mode.name)}
                             >
                                 <GameModeIcon mode={mode.name} size={17} color={selected ? mode.color : "currentColor"} />
-                                <span>{mode.label}</span>
+                                <span>{t(mode.label)}</span>
                             </button>
                         );
                     })}
@@ -98,7 +101,7 @@ export default function TournamentHomePage() {
 
                 <div className="flex min-w-0 gap-2 sm:w-[360px]">
                     <Input
-                        placeholder="搜索 osu! 用户名"
+                        placeholder={t("搜索 osu! 用户名")}
                         value={searchName}
                         className="h-9"
                         onChange={(event) => setSearchName(event.target.value)}
@@ -125,8 +128,8 @@ export default function TournamentHomePage() {
                         <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-xl bg-primary/10 text-primary">
                             <SearchIcon />
                         </div>
-                        <h1 className="text-3xl font-black tracking-normal text-zinc-950 dark:text-white">玩家资料</h1>
-                        <p className={`mt-3 text-sm leading-6 ${mutedClass}`}>搜索玩家，查看一张简洁的个人资料卡。</p>
+                        <h1 className="text-3xl font-black tracking-normal text-zinc-950 dark:text-white">{t("玩家资料")}</h1>
+                        <p className={`mt-3 text-sm leading-6 ${mutedClass}`}>{t("搜索玩家，查看一张简洁的个人资料卡。")}</p>
                     </div>
                 </section>
             )}
@@ -161,7 +164,7 @@ export default function TournamentHomePage() {
                                             {userInfo.username}
                                         </h1>
                                         <span className="rounded-md bg-[var(--mode-color)] px-2 py-1 text-xs font-bold text-white shadow-sm">
-                                            {selectedModeData.label}
+                                            {t(selectedModeData.label)}
                                         </span>
                                     </div>
                                     <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold text-zinc-700 dark:text-zinc-200">
@@ -173,7 +176,7 @@ export default function TournamentHomePage() {
                                         )}
                                         <Badge>
                                             <img src={flagUrl(userInfo.country_code)} alt={userInfo.country_code} className="h-auto w-4" />
-                                            地区排名 #{stats.country_rank || 0}
+                                            {t("地区排名 #")}{stats.country_rank || 0}
                                         </Badge>
                                     </div>
                                 </div>
@@ -185,7 +188,7 @@ export default function TournamentHomePage() {
                                 rel="noreferrer"
                                 className="inline-flex h-10 items-center justify-center rounded-lg border border-zinc-200 px-4 text-sm font-bold text-zinc-700 transition-colors hover:border-[var(--mode-color)] hover:text-[var(--mode-color)] dark:border-white/10 dark:text-zinc-200"
                             >
-                                osu! 主页
+                                {t("osu! 主页")}
                             </a>
                         </div>
 
@@ -195,10 +198,10 @@ export default function TournamentHomePage() {
                             <div className="pointer-events-none absolute bottom-0 left-0 h-16 w-16 border-b-4 border-l-4 border-[var(--mode-color)] opacity-15" />
                             <div className="pointer-events-none absolute -right-10 bottom-8 h-24 w-24 rounded-full bg-[var(--mode-color)] opacity-10 blur-2xl" />
                             <div className="grid gap-3 border-b border-zinc-200 pb-4 dark:border-white/[0.08] sm:grid-cols-4">
-                                <CompactMetric label="全球排名" value={<RankDisplay user={userInfo} type="global" />} accent />
+                                <CompactMetric label={t("全球排名")} value={<RankDisplay user={userInfo} type="global" />} accent />
                                 <CompactMetric label="PP" value={Math.round(stats.pp || 0).toLocaleString()} suffix="pp" />
-                                <CompactMetric label="准确率" value={`${(stats.hit_accuracy || 0).toFixed(2)}%`} />
-                                <CompactMetric label="游玩次数" value={stats.play_count?.toLocaleString()} />
+                                <CompactMetric label={t("准确率")} value={`${(stats.hit_accuracy || 0).toFixed(2)}%`} />
+                                <CompactMetric label={t("游玩次数")} value={stats.play_count?.toLocaleString()} />
                             </div>
 
                             <div className="grid gap-5 pt-4 lg:grid-cols-[minmax(0,1fr)_290px]">
@@ -206,13 +209,13 @@ export default function TournamentHomePage() {
                                     <div className="mb-3 flex items-center justify-between">
                                         <h2 className={sectionTitle()}>
                                             <span className={sectionAccent()} style={{backgroundColor: selectedModeData.color}} />
-                                            成绩
+                                            {t("成绩")}
                                         </h2>
                                         <span
                                             className="rounded-md px-2 py-1 text-xs font-bold"
                                             style={{backgroundColor: `${selectedModeData.color}1A`, color: selectedModeData.color}}
                                         >
-                                            {selectedModeData.label}
+                                            {t(selectedModeData.label)}
                                         </span>
                                     </div>
                                     <div className="grid grid-cols-5 gap-2">
@@ -224,10 +227,10 @@ export default function TournamentHomePage() {
                                     </div>
 
                                     <div className="mt-4 grid gap-x-6 gap-y-3 border-t border-zinc-200 pt-4 dark:border-white/[0.08] sm:grid-cols-2">
-                                        <SmallStat label="Ranked 总分" value={stats.ranked_score?.toLocaleString()} />
-                                        <SmallStat label="总分" value={stats.total_score?.toLocaleString()} />
-                                        <SmallStat label="总点击数" value={stats.total_hits?.toLocaleString()} />
-                                        <SmallStat label="回放观看" value={stats.replays_watched_by_others?.toLocaleString()} />
+                                        <SmallStat label={t("Ranked 总分")} value={stats.ranked_score?.toLocaleString()} />
+                                        <SmallStat label={t("总分")} value={stats.total_score?.toLocaleString()} />
+                                        <SmallStat label={t("总点击数")} value={stats.total_hits?.toLocaleString()} />
+                                        <SmallStat label={t("回放观看")} value={stats.replays_watched_by_others?.toLocaleString()} />
                                     </div>
                                 </div>
 
@@ -236,7 +239,7 @@ export default function TournamentHomePage() {
                                         <UserLevel level={stats.level.current || 0} />
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-center justify-between text-sm font-bold">
-                                                <span className="text-zinc-950 dark:text-white">等级 {stats.level.current || 0}</span>
+                                                <span className="text-zinc-950 dark:text-white">{t("等级")} {stats.level.current || 0}</span>
                                                 <span className={mutedClass}>{stats.level.progress || 0}%</span>
                                             </div>
                                             <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
@@ -246,15 +249,15 @@ export default function TournamentHomePage() {
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-4">
-                                        <SmallStat label="最大连击" value={stats.maximum_combo?.toLocaleString()} />
-                                        <SmallStat label="游玩时长" value={formatPlayTime(stats.play_time || 0)} />
+                                        <SmallStat label={t("最大连击")} value={stats.maximum_combo?.toLocaleString()} />
+                                        <SmallStat label={t("游玩时长")} value={formatPlayTime(stats.play_time || 0)} />
                                     </div>
 
                                     <div className="border-t border-zinc-200 pt-4 dark:border-white/[0.08]">
                                         <div className="mb-2 flex items-center justify-between">
                                             <h2 className={sectionTitle()}>
                                                 <span className={sectionAccent()} style={{backgroundColor: selectedModeData.color}} />
-                                                徽章
+                                                {t("徽章")}
                                             </h2>
                                             <span className={`text-sm font-bold ${mutedClass}`}>{userInfo.badges?.length || 0}</span>
                                         </div>
@@ -274,7 +277,7 @@ export default function TournamentHomePage() {
                                                 ))}
                                             </div>
                                         ) : (
-                                            <p className={`text-sm ${mutedClass}`}>暂无徽章</p>
+                                            <p className={`text-sm ${mutedClass}`}>{t("暂无徽章")}</p>
                                         )}
                                     </div>
                                 </div>
@@ -303,15 +306,18 @@ const CompactMetric = ({
     value?: React.ReactNode;
     suffix?: string;
     accent?: boolean;
-}) => (
-    <div className="group min-w-0">
-        <p className={statLabel()}>{label}</p>
-        <div className={`${statValue({size: "lg", accent})} mt-1 transition-transform duration-150 group-hover:translate-x-0.5`}>
-            {value || 0}
-            {suffix && <span className={`ml-1 text-xs font-bold ${mutedClass}`}>{suffix}</span>}
+}) => {
+    const t = useTranslations();
+    return (
+        <div className="group min-w-0">
+            <p className={statLabel()}>{t(label)}</p>
+            <div className={`${statValue({size: "lg", accent})} mt-1 transition-transform duration-150 group-hover:translate-x-0.5`}>
+                {value || 0}
+                {suffix && <span className={`ml-1 text-xs font-bold ${mutedClass}`}>{t(suffix)}</span>}
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 const GradeItem = ({icon, count}: {icon: React.ReactNode; count?: number}) => (
     <div className="group flex min-w-0 flex-col items-center rounded-lg bg-white/70 px-2 py-2.5 transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:shadow-sm dark:bg-zinc-950/60 dark:hover:bg-zinc-950">
@@ -320,12 +326,15 @@ const GradeItem = ({icon, count}: {icon: React.ReactNode; count?: number}) => (
     </div>
 );
 
-const SmallStat = ({label, value}: {label: string; value?: string | number}) => (
-    <div className="group">
-        <p className={statLabel()}>{label}</p>
-        <p className={`${statValue()} mt-0.5 group-hover:text-[var(--mode-color)]`}>{value || 0}</p>
-    </div>
-);
+const SmallStat = ({label, value}: {label: string; value?: string | number}) => {
+    const t = useTranslations();
+    return (
+        <div className="group">
+            <p className={statLabel()}>{t(label)}</p>
+            <p className={`${statValue()} mt-0.5 group-hover:text-[var(--mode-color)]`}>{value || 0}</p>
+        </div>
+    );
+};
 
 function formatPlayTime(seconds: number): string {
     const hours = Math.floor(seconds / 3600);

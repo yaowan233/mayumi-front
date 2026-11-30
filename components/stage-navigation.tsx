@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import {useEffect, useRef, type ReactNode} from "react";
 
@@ -8,6 +9,7 @@ export function StageNavigation({activeStage, children, className}: {
     children: ReactNode;
     className: string;
 }) {
+    const t = useTranslations();
     const containerRef = useRef<HTMLDivElement>(null);
     const revealedRef = useRef(false);
     useEffect(() => {
@@ -36,5 +38,5 @@ export function StageNavigation({activeStage, children, className}: {
         observer.observe(container);
         return () => observer.disconnect();
     }, [activeStage]);
-    return <div ref={containerRef} className={className} aria-label="比赛轮次">{children}</div>;
+    return <div ref={containerRef} className={className} aria-label={t("比赛轮次")}>{children}</div>;
 }

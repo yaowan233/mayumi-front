@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import NextImage from "next/image";
 import NextLink from "next/link";
@@ -75,6 +76,7 @@ export const TournamentFallback = ({ name, className }: { name: string; classNam
 };
 
 export const TournamentComponent = ({tournament, priority = false}: { tournament: Tournament; priority?: boolean }) => {
+    const t = useTranslations();
     const tournamentHref = `/tournaments/${tournament.abbreviation}/home`;
     const hasImage = !!tournament.pic_url;
 
@@ -86,13 +88,13 @@ export const TournamentComponent = ({tournament, priority = false}: { tournament
             <div className="relative aspect-video w-full shrink-0 overflow-hidden">
                 {tournament.status && tournament.status !== "approved" && (
                     <span className="absolute left-3 top-3 z-30 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-black uppercase text-amber-950 shadow-lg shadow-amber-400/30">
-                        {tournament.status === "pending" ? "审核中" : "已驳回"}
+                        {tournament.status === "pending" ? t("审核中") : t("已驳回")}
                     </span>
                 )}
                 <span
                     className={`absolute right-3 top-3 z-30 inline-flex items-center justify-center rounded-full border border-white/15 px-2.5 py-1 text-center text-[11px] font-medium uppercase leading-none tracking-wide shadow-md backdrop-blur-sm ${modeClassName(tournament.mode || "")}`}
                 >
-                    {modeLabel(tournament.mode || "")}
+                    {t(modeLabel(tournament.mode || ""))}
                 </span>
 
                 {hasImage ? (
@@ -134,7 +136,7 @@ export const TournamentComponent = ({tournament, priority = false}: { tournament
 
             <div className="flex flex-1 px-4 py-3">
                 <p className="whitespace-pre-wrap break-words text-sm font-normal leading-relaxed text-zinc-600 dark:text-zinc-300">
-                    {tournament.description || "暂无详细描述..."}
+                    {tournament.description || t("暂无详细描述...")}
                 </p>
             </div>
         </NextLink>

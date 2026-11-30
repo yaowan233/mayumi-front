@@ -1,3 +1,6 @@
+"use client";
+
+import {useTranslations} from "@/components/language";
 import {notFound} from "next/navigation";
 import {StatsComp} from "@/components/stats_comp";
 import type {Stage} from "@/components/mappools";
@@ -5,6 +8,7 @@ import type {Player, Team} from "@/app/tournaments/[tournament]/participants/pag
 import type {StatisticsScore, RatingMatchContext} from "@/lib/statistics-scores";
 
 export default function StatsPreviewPage() {
+    const t = useTranslations();
     if (process.env.NODE_ENV !== "development") notFound();
     const tournament = "统计界面演示";
     const rounds = ["RO16", "四分之一决赛"].map(stage_name => ({tournament_name: tournament, stage_name, is_lobby: false}));
@@ -45,8 +49,8 @@ export default function StatsPreviewPage() {
     };
     return <div className="mx-auto max-w-7xl py-8">
         <div className="mb-6 px-4">
-            <p className="mb-2 text-sm font-medium text-primary">本地预览 · 演示数据</p>
-            <h1 className="text-2xl font-bold">比赛数据统计</h1>
+            <p className="mb-2 text-sm font-medium text-primary">{t("本地预览 · 演示数据")}</p>
+            <h1 className="text-2xl font-bold">{t("比赛数据统计")}</h1>
         </div>
         <StatsComp roundInfo={rounds} stats={stats} stage={stage} scores={scores} players={players} teams={teams} ratingContext={ratingContext} isTeamTournament/>
     </div>;

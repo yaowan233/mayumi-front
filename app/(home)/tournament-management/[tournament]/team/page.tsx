@@ -1,4 +1,5 @@
 "use client"
+import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
 import React, {useContext, useEffect, useState} from "react";
@@ -58,6 +59,7 @@ const TrashIcon = () => (
     </svg>);
 
 export default function EditTeamPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const tournament_abbr = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
@@ -94,7 +96,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
 
         // 1. 检查空名
         if (names.some(n => n === "")) {
-            alert("保存失败：存在空白的队伍名称，请检查。");
+            alert(t("保存失败：存在空白的队伍名称，请检查。"));
             return;
         }
 
@@ -103,7 +105,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
         if (uniqueNames.size !== names.length) {
             // 找出重复的名字提示给用户
             const duplicates = names.filter((item, index) => names.indexOf(item) !== index);
-            alert(`保存失败：队伍名称重复 [${duplicates[0]}]`);
+            alert(t("保存失败：队伍名称重复 [{0}]", duplicates[0]));
             return;
         }
         setIsSaving(true);
@@ -125,7 +127,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
             if (res.status != 200) {
                 alert(await res.text());
             } else {
-                alert('更新成功');
+                alert(t("更新成功"));
             }
         } finally {
             setIsSaving(false);
@@ -151,9 +153,9 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <TeamIcon/>
-                    队伍管理
+                    {t("队伍管理")}
                 </h1>
-                <p className="text-default-500">创建并管理参赛队伍，分配队长与队员。</p>
+                <p className="text-default-500">{t("创建并管理参赛队伍，分配队长与队员。")}</p>
             </div>
 
             {/* Team Grid */}
@@ -196,7 +198,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
                     <div className="p-4 rounded-full bg-default-100 group-hover:bg-primary/10 transition-colors">
                         <PlusIcon/>
                     </div>
-                    <span className="font-bold text-lg">添加新队伍</span>
+                    <span className="font-bold text-lg">{t("添加新队伍")}</span>
                 </button>
             </div>
 
@@ -204,7 +206,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
             <Card
                 className="border border-default-200 dark:border-white/10 bg-background/90 dark:bg-zinc-900/90 backdrop-blur-md shadow-2xl">
                 <Card.Content className="flex flex-row justify-between items-center py-4 px-6">
-                    <Button variant="ghost" onPress={() => router.back()}>取消</Button>
+                    <Button variant="ghost" onPress={() => router.back()}>{t("取消")}</Button>
                     <Button
                         size="lg"
                         variant="primary"
@@ -212,7 +214,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
                         isPending={isSaving}
                         onPress={handleSave}
                     >
-                        {isSaving ? "正在保存..." : "保存队伍信息"}
+                        {isSaving ? t("正在保存...") : t("保存队伍信息")}
                     </Button>
                 </Card.Content>
             </Card>
@@ -222,6 +224,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
 
 // --- 子组件：队伍编辑卡片 ---
 const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) => {
+    const t = useTranslations();
     const {contains} = useFilter({sensitivity: "base"});
     const [playerSearch, setPlayerSearch] = useState("");
     const filteredPlayers = players.filter((player: any) => contains(`${player.name} ${player.uid}`, playerSearch));
@@ -230,7 +233,7 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
     const addMember = (uid: number) => {
         // 检查是否已存在
         if (team.captains.includes(uid) || team.members.includes(uid)) {
-            alert('该成员已在队伍中');
+            alert(t("该成员已在队伍中"));
             return;
         }
         onUpdate({...team, members: [...team.members, uid]});
@@ -298,7 +301,7 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
                                         <Checkbox.Control className="size-4 rounded border-default-300 data-[selected=true]:border-primary data-[selected=true]:bg-primary">
                                             <Checkbox.Indicator/>
                                         </Checkbox.Control>
-                                        <span className="text-xs">已审核</span>
+                                        <span className="text-xs">{t("已审核")}</span>
                                     </Checkbox.Content>
                                 </Checkbox>
                                 <Button isIconOnly size="sm" variant="danger-soft"
@@ -307,21 +310,21 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
                         </div>
 
                         {/* 修改点：Input 增加校验状态 */}                        <TextField isInvalid={isInvalid}>
-                            <Label className="text-xs font-semibold text-default-500">队伍名称</Label>
+                            <Label className="text-xs font-semibold text-default-500">{t("队伍名称")}</Label>
                             <Input
                                 variant="secondary"
                                 value={team.name}
                                 onChange={(event) => onUpdate({...team, name: event.target.value})}
                             />
-                            {isInvalid && <FieldError>{errorMessage}</FieldError>}
+                            {isInvalid && <FieldError>{t.feedback(errorMessage)}</FieldError>}
                         </TextField>
 
                         <ImageUploadField
-                            label="队伍图标"
+                            label={t("队伍图标")}
                             value={team.icon_url || ""}
                             onChange={(value) => onUpdate({...team, icon_url: value})}
                             purpose="team-icon"
-                            description="推荐使用正方形图片"
+                            description={t("推荐使用正方形图片")}
                         />
                     </div>
                 </div>
@@ -333,10 +336,10 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
 
                 {/* 添加成员 */}
                 <div>
-                    <span className="text-xs font-bold text-default-500 mb-2 block">添加成员 (从已报名选手列表)</span>
+                    <span className="text-xs font-bold text-default-500 mb-2 block">{t("添加成员 (从已报名选手列表)")}</span>
                     <Autocomplete
-                        aria-label="搜索并选择选手"
-                        placeholder="搜索并选择选手..."
+                        aria-label={t("搜索并选择选手")}
+                        placeholder={t("搜索并选择选手...")}
                         variant="secondary"
                         className="max-w-full"
                         selectionMode="single"
@@ -358,11 +361,11 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
                                 <SearchField autoFocus name={`team-player-search-${index}`} variant="secondary">
                                     <SearchField.Group>
                                         <SearchField.SearchIcon />
-                                        <SearchField.Input placeholder="搜索选手..." />
+                                        <SearchField.Input placeholder={t("搜索选手...")} />
                                         <SearchField.ClearButton />
                                     </SearchField.Group>
                                 </SearchField>
-                                <ListBox renderEmptyState={() => <div className="px-3 py-2 text-sm text-default-400">没有匹配选手</div>}>
+                                <ListBox renderEmptyState={() => <div className="px-3 py-2 text-sm text-default-400">{t("没有匹配选手")}</div>}>
                                     {filteredPlayers.map((player: any) => (
                                         <ListBox.Item key={player.uid} id={player.uid.toString()} textValue={`${player.name} ${player.uid}`}>
                                             <Avatar size="sm">
@@ -386,7 +389,7 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                         <CrownIcon/>
-                        <span className="text-xs font-bold text-warning uppercase">Captains (点击降级)</span>
+                        <span className="text-xs font-bold text-warning uppercase">{t("Captains (点击降级)")}</span>
                     </div>
                     <div
                         className="flex flex-wrap gap-2 min-h-[40px] p-2 bg-warning/5 rounded-lg border border-warning/10">
@@ -404,11 +407,11 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
                             )
                         })}
                         {team.captains.length === 0 &&
-                            <span className="text-xs text-default-400 self-center pl-2">暂无队长</span>}
+                            <span className="text-xs text-default-400 self-center pl-2">{t("暂无队长")}</span>}
                     </div>
 
                     <div className="flex items-center gap-2 mt-2">
-                        <span className="text-xs font-bold text-default-500 uppercase">Members (点击晋升)</span>
+                        <span className="text-xs font-bold text-default-500 uppercase">{t("Members (点击晋升)")}</span>
                     </div>
                     <div
                         className="flex flex-wrap gap-2 min-h-[40px] p-2 bg-default-100 dark:bg-zinc-800/50 rounded-lg border border-default-200 dark:border-white/5">
@@ -426,7 +429,7 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
                             )
                         })}
                         {team.members.length === 0 &&
-                            <span className="text-xs text-default-400 self-center pl-2">暂无队员</span>}
+                            <span className="text-xs text-default-400 self-center pl-2">{t("暂无队员")}</span>}
                     </div>
                 </div>
             </Card.Content>
@@ -436,6 +439,7 @@ const TeamEditCard = ({index, team, players, teams, onUpdate, onDelete}: any) =>
 
 // --- 子组件：成员 Chip ---
 const MemberChip = ({player, uid, isCaptain, onToggle, onDelete}: any) => {
+    const t = useTranslations();
     return (
         <div
             className={`inline-flex h-8 max-w-full items-center gap-2 rounded-full border pl-2 pr-1 text-sm font-semibold transition-transform hover:scale-105 ${
@@ -446,7 +450,7 @@ const MemberChip = ({player, uid, isCaptain, onToggle, onDelete}: any) => {
         >
             <button
                 type="button"
-                aria-label={`${isCaptain ? "降为队员" : "设为队长"}：${player?.name || `UID: ${uid}`}`}
+                aria-label={`${isCaptain ? t("降为队员") : t("设为队长")}：${player?.name || `UID: ${uid}`}`}
                 onClick={onToggle}
                 className="flex h-full min-w-0 cursor-pointer items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
@@ -457,7 +461,7 @@ const MemberChip = ({player, uid, isCaptain, onToggle, onDelete}: any) => {
                 <span className="max-w-32 truncate">{player?.name || `UID: ${uid}`}</span>
             </button>
             <CloseButton
-                aria-label={`移除成员：${player?.name || `UID: ${uid}`}`}
+                aria-label={t("移除成员：{0}", player?.name || `UID: ${uid}`)}
                 className="h-5 w-5 shrink-0 rounded-full"
                 onPress={onDelete}
             />

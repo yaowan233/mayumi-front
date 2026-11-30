@@ -57,11 +57,12 @@ export function utcDateTimeToLocalInput(value: string | null | undefined): strin
 export function formatLocalDateTime(
     value: string | null | undefined,
     options?: Intl.DateTimeFormatOptions,
+    locale = "zh-CN",
 ): string | null {
     const date = parseUtcDateTime(value);
     if (!date) return null;
 
-    return date.toLocaleString("zh-CN", options);
+    return date.toLocaleString(locale, options);
 }
 
 export function formatUtcDateTime(value: string | null | undefined): string | null {

@@ -16,7 +16,8 @@ test('mappool rounds use loaded maps, preserve query parameters and follow brows
     let search = new URLSearchParams('stage=QF&preview=true');
     const serverNavigations = [], history = [];
     const values = []; let index = 0;
-    const stubs = {React, useSearchParams: () => search, useRouter: () => ({replace(href) {serverNavigations.push(href);}}),
+    const stubs = {
+        ...require("./helpers/locale.cjs"),React, useSearchParams: () => search, useRouter: () => ({replace(href) {serverNavigations.push(href);}}),
         useParams: () => ({tournament: 'Cup'}), useMemo: fn => fn(), useState(initial) {
             const position = index++;
             if (!(position in values)) values[position] = initial;

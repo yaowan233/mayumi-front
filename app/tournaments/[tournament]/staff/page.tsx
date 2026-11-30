@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import {Avatar, Card, Chip, Separator} from "@heroui/react";
 import {useTournamentResource} from "@/lib/use_browser_resource";
@@ -77,6 +78,7 @@ const getRoleStyle = (role: string) => {
 };
 
 export default function StaffPage() {
+    const t = useTranslations();
     const {data, error, isLoading} = useTournamentResource<Staff>("/api/staff");
     if (error) return <TournamentLoadError error={error.message}/>;
     if (isLoading) return <StaffSkeleton/>;
@@ -86,7 +88,7 @@ export default function StaffPage() {
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-8">
             <div className="mb-4 border-b border-zinc-200 pb-8 text-center dark:border-white/[0.08]">
-                <h1 className="text-4xl font-black tracking-tight text-foreground">工作人员</h1>
+                <h1 className="text-4xl font-black tracking-tight text-foreground">{t("工作人员")}</h1>
             </div>
 
             <div className="grid grid-cols-1 gap-12">
@@ -100,7 +102,7 @@ export default function StaffPage() {
                             <div className="flex items-center gap-3 border-b border-zinc-200 pb-3 dark:border-white/[0.08]">
                                 <div className={`h-7 w-1.5 rounded-full shadow-sm ${tone.bar}`} />
                                 <h2 className="text-xl font-black tracking-wide text-foreground sm:text-2xl">
-                                    {role}
+                                    {t(role)}
                                 </h2>
                                 <Chip size="sm" className={`font-mono font-bold ${tone.chip}`}>
                                     <span>{members.length}</span>

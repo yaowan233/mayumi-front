@@ -26,6 +26,7 @@ new Function("exports", ts.transpileModule(readFileSync(new URL("../lib/match-li
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText)(linkValidation);
 const stubs = {
+        ...require("./helpers/locale.cjs"),
     React, Accordion, Input, Button, FieldError, getMatchUrlError: linkValidation.getMatchUrlError,
     Tooltip: Object.assign(component("Tooltip"), {Trigger: component("Trigger"), Content: component("Content")}),
     Card: component("Card"), TextField: component("TextField"), Label: component("Label"),

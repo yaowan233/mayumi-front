@@ -20,6 +20,7 @@ async function harness(failSave = false, {failSync = false, matchesProcessed = 1
     const values = [], requests = []; let index = 0, refreshes = 0;
     const details = {version: 'v1', match_urls: [], teams: ['A', 'B'], scores: [0, 0], can_calculate: true, best_of: null};
     const mocks = {
+        "@/components/language": require("./helpers/locale.cjs"),
         react: {useState(initial) { const position = index++; if (!(position in values)) values[position] = initial;
             return [values[position], update => {values[position] = typeof update === 'function' ? update(values[position]) : update;}]; }},
         'react/jsx-runtime': require('react/jsx-runtime'), '@heroui/react': {Button, TextArea},

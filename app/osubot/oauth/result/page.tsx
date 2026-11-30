@@ -1,9 +1,10 @@
+import {getTranslations} from "@/lib/i18n/server";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-    title: "OSUBot OAuth 授权",
-    robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations();
+    return {title: t("OSUBot OAuth 授权"), robots: {index: false, follow: false}};
+}
 
 const RESULT_COPY = {
     success: {
@@ -30,6 +31,7 @@ export default async function OSUBotOAuthResultPage({
 }: {
     searchParams: Promise<{ status?: string }>;
 }) {
+    const t = await getTranslations();
     const params = await searchParams;
     const rawStatus = params.status;
     const status: ResultStatus =
@@ -42,10 +44,10 @@ export default async function OSUBotOAuthResultPage({
                 <div className="mb-5 text-sm font-semibold tracking-[0.2em] text-default-500">
                     OSUBOT OAUTH
                 </div>
-                <h1 className={`text-3xl font-bold ${copy.accent}`}>{copy.title}</h1>
-                <p className="mt-4 leading-7 text-default-600">{copy.description}</p>
+                <h1 className={`text-3xl font-bold ${copy.accent}`}>{t(copy.title)}</h1>
+                <p className="mt-4 leading-7 text-default-600">{t(copy.description)}</p>
                 <p className="mt-8 text-sm text-default-400">
-                    本页面不会显示或保存你的 osu! 访问令牌。
+                    {t("本页面不会显示或保存你的 osu! 访问令牌。")}
                 </p>
             </section>
         </div>

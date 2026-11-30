@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 import {DashboardSkeleton} from "@/components/page_skeleton";
 import React, {useContext, useEffect, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
@@ -87,6 +88,7 @@ const ScheduleIcon = () => (
     </svg>);
 
 export default function ManagementHomePage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
     const [myRoles, setMyRoles] = useState<string[]>([]);
     const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayers>({groups: undefined, players: []});
@@ -251,13 +253,13 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
             <div className="flex flex-col gap-2">
                 {/* 修复：text-white -> text-foreground */}
                 <h1 className="text-3xl font-black tracking-tight text-foreground">
-                    管理控制台
+                    {t("管理控制台")}
                 </h1>
                 <div className="flex items-center gap-3 text-default-500">
                     {/* 修复：text-foreground */}
-                    <span>当前赛事: <span className="text-foreground font-bold">{tournament_abbr}</span></span>
+                    <span>{t("当前赛事:")} <span className="text-foreground font-bold">{tournament_abbr}</span></span>
                     {myRoles.map(role => (
-                        <Chip key={role} size="sm" color="accent" variant="soft">{role}</Chip>
+                        <Chip key={role} size="sm" color="accent" variant="soft">{t(role)}</Chip>
                     ))}
                 </div>
             </div>
@@ -267,15 +269,15 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
                     <Card.Content className="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
                         <div className="flex flex-col gap-1">
                             <h2 className="font-bold text-foreground">
-                                {draftStatus.has_changes ? "有尚未发布的草稿更改" : "当前没有待发布更改"}
+                                {draftStatus.has_changes ? t("有尚未发布的草稿更改") : t("当前没有待发布更改")}
                             </h2>
                             <p className="text-sm text-default-500">
                                 {draftStatus.has_changes
-                                    ? `已保存：${draftStatus.changed_sections.map(section => draftSectionLabels[section]).join("、")}`
-                                    : "各管理页保存的内容会先进入草稿，不会立即影响公开页面。"}
+                                    ? t("已保存：{0}", draftStatus.changed_sections.map(section => t(draftSectionLabels[section])).join("、"))
+                                    : t("各管理页保存的内容会先进入草稿，不会立即影响公开页面。")}
                             </p>
                             {!canPublish && draftStatus.has_changes && (
-                                <p className="text-xs text-default-500">草稿需由赛事主办统一发布。</p>
+                                <p className="text-xs text-default-500">{t("草稿需由赛事主办统一发布。")}</p>
                             )}
                             {canPublish && draftStatus.has_changes && (
                                 <div className="mt-3 flex flex-wrap gap-2">
@@ -289,27 +291,27 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
                                             onPress={() => handlePublish({sections: [section]}, section)}
                                         >
                                             {draftStatus.tournament_status === "approved"
-                                                ? `单独发布${draftSectionLabels[section]}`
-                                                : `单独提交${draftSectionLabels[section]}`}
+                                                ? t("单独发布{0}", t(draftSectionLabels[section]))
+                                                : t("单独提交{0}", t(draftSectionLabels[section]))}
                                         </Button>
                                     ))}
                                 </div>
                             )}
                             {canPublish && (draftStatus.changed_stages ?? []).length > 0 && (
                                 <div className="mt-3 flex flex-col gap-2">
-                                    <p className="text-xs font-semibold text-default-600">按轮次发布整套内容</p>
+                                    <p className="text-xs font-semibold text-default-600">{t("按轮次发布整套内容")}</p>
                                     <div className="flex flex-wrap gap-2">
                                         {(draftStatus.changed_stages ?? []).map(stage => {
                                             const target = `stage:${stage.stage_name}`;
                                             const changedLabels = stage.sections
-                                                .map(section => draftSectionLabels[section])
+                                                .map(section => t(draftSectionLabels[section]))
                                                 .join("、");
                                             return (
                                                 <Button
                                                     key={stage.stage_name}
                                                     size="sm"
                                                     variant="outline"
-                                                    aria-label={`${stage.stage_name}，包含：${changedLabels}`}
+                                                    aria-label={t("{0}，包含：{1}", stage.stage_name, changedLabels)}
                                                     isDisabled={publishingTarget !== null && publishingTarget !== target}
                                                     isPending={publishingTarget === target}
                                                     onPress={() => handlePublish(
@@ -318,15 +320,15 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
                                                     )}
                                                 >
                                                     {draftStatus.tournament_status === "approved"
-                                                        ? `发布 ${stage.stage_name} 整套内容`
-                                                        : `提交 ${stage.stage_name} 整套内容`}
+                                                        ? t("发布 {0} 整套内容", stage.stage_name)
+                                                        : t("提交 {0} 整套内容", stage.stage_name)}
                                                 </Button>
                                             );
                                         })}
                                     </div>
                                 </div>
                             )}
-                            {publishError && <p className="text-sm text-danger">{publishError}</p>}
+                            {publishError && <p className="text-sm text-danger">{t.feedback(publishError)}</p>}
                         </div>
                         {canPublish && (
                             <Button
@@ -336,7 +338,7 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
                                 isPending={publishingTarget === "all"}
                                 onPress={() => handlePublish()}
                             >
-                                {draftStatus.tournament_status === "approved" ? "发布全部更改" : "提交审核"}
+                                {draftStatus.tournament_status === "approved" ? t("发布全部更改") : t("提交审核")}
                             </Button>
                         )}
                     </Card.Content>
@@ -362,6 +364,7 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
 
 // --- 子组件：仪表盘卡片 ---
 const DashboardCard = ({item}: { item: MenuItem }) => {
+    const t = useTranslations();
 
     const card = (
         <Card
@@ -386,17 +389,17 @@ const DashboardCard = ({item}: { item: MenuItem }) => {
                         {item.icon}
                     </div>
                     {item.disabled && (
-                        <Chip size="sm" variant="soft" color="default">{item.disabledReason}</Chip>
+                        <Chip size="sm" variant="soft" color="default">{t(item.disabledReason)}</Chip>
                     )}
                 </div>
 
                 <div>
                     {/* 修复：text-foreground */}
                     <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                        {item.title}
+                        {t(item.title)}
                     </h3>
                     <p className="text-xs text-default-500 mt-1 line-clamp-2">
-                        {item.desc}
+                        {t(item.desc)}
                     </p>
                 </div>
             </Card.Content>

@@ -1,4 +1,5 @@
 "use client"
+import {useTranslations} from "@/components/language";
 import {useState} from "react";
 import {TournamentInfo} from "@/components/homepage";
 import {TournamentInfoForm} from "@/components/tournament_info_form";
@@ -13,6 +14,7 @@ const CreateIcon = () => (
 );
 
 export default function CreateTournamentPage() {
+    const t = useTranslations();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [formData, setFormData] = useState<TournamentInfo>({
@@ -51,7 +53,7 @@ export default function CreateTournamentPage() {
                 const msg = await res.json();
                 setErrMsg(msg['detail'] || "创建失败，请重试");
             } else {
-                alert('创建成功！\n您的比赛已进入审核队列，请耐心等待管理员审核。');
+                alert(t("创建成功！\n您的比赛已进入审核队列，请耐心等待管理员审核。"));
                 router.push('/');
             }
         } catch (e) {
@@ -66,8 +68,8 @@ export default function CreateTournamentPage() {
             {/* Header */}
             <div className="flex flex-col gap-2">
                 {/* 修复：text-white -> text-foreground */}
-                <h1 className="text-4xl font-black tracking-tight text-foreground">创建新比赛</h1>
-                <p className="text-default-500">填写下方信息以发起一场全新的 osu! 赛事。创建后需经管理员审核才会对外展示。</p>
+                <h1 className="text-4xl font-black tracking-tight text-foreground">{t("创建新比赛")}</h1>
+                <p className="text-default-500">{t("填写下方信息以发起一场全新的 osu! 赛事。创建后需经管理员审核才会对外展示。")}</p>
             </div>
 
             {/* Form */}
@@ -91,11 +93,11 @@ export default function CreateTournamentPage() {
                             onPress={() => router.back()}
                             className="font-medium text-danger"
                         >
-                            取消
+                            {t("取消")}
                         </Button>
 
                         <div className="text-danger font-medium text-sm animate-pulse">
-                            {errMsg && <span>⚠️ {errMsg}</span>}
+                            {errMsg && <span>⚠️ {t.feedback(errMsg)}</span>}
                         </div>
                     </div>
 
@@ -110,7 +112,7 @@ export default function CreateTournamentPage() {
                         {({isPending}) => (
                             <>
                                 {!isPending && <CreateIcon />}
-                                {isPending ? "正在提交..." : "立即创建比赛"}
+                                {isPending ? t("正在提交...") : t("立即创建比赛")}
                             </>
                         )}
                     </Button>

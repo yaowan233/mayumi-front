@@ -1,4 +1,5 @@
 "use client"
+import {useLocale, useTranslations} from "@/components/language";
 
 import {Avatar, Card, Chip, Spinner, Tabs} from "@heroui/react";
 import React, {useMemo, useState} from "react";
@@ -75,6 +76,7 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
     preview?: boolean,
     isTeamTournament?: boolean,
 }) => {
+    const t = useTranslations();
     const searchParams = useSearchParams();
     const [selectedSection, setSection] = useState<string | null>(null);
     const requestedStage = searchParams.get('stage');
@@ -115,8 +117,8 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
                 <div className="mx-auto mt-4 flex w-[calc(100%-2rem)] max-w-5xl items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-700 dark:text-warning-300">
                     <span aria-hidden="true" className="mt-0.5">&#128065;</span>
                     <div>
-                        <p className="font-bold">统计预览</p>
-                        <p className="opacity-80">此页可显示尚未发布的资格赛结果，仅已登录的赛事管理人员可访问。</p>
+                        <p className="font-bold">{t("统计预览")}</p>
+                        <p className="opacity-80">{t("此页可显示尚未发布的资格赛结果，仅已登录的赛事管理人员可访问。")}</p>
                     </div>
                 </div>
             )}
@@ -154,7 +156,7 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
             {/* 2. 内容区域 */}
             {!currentRound && (
                 <div role="status" className="flex min-h-[40vh] items-center justify-center px-4 text-default-400">
-                    暂无统计数据
+                    {t("暂无统计数据")}
                 </div>
             )}
             {currentRound && (
@@ -162,64 +164,64 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
                     className="mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-6 px-4"
                 >
                     <Tabs variant="secondary" selectedKey={section} onSelectionChange={key => setSection(String(key))} className="w-full min-w-0">
-                        <Tabs.ListContainer className="mx-auto w-fit max-w-full"><Tabs.List aria-label="统计内容" className="!w-max !min-w-0 gap-2">
-                            <Tabs.Tab id="rankings" className={STATS_TAB_CLASS}>{rankingsTitle}<Tabs.Indicator/></Tabs.Tab>
-                            <Tabs.Tab id="maps" className={STATS_TAB_CLASS}>单图成绩<Tabs.Indicator/></Tabs.Tab>
-                            <Tabs.Tab id="rating" className={STATS_TAB_CLASS}>个人 Rating<Tabs.Indicator/></Tabs.Tab>
-                            <Tabs.Tab id="stats" className={STATS_TAB_CLASS}>图池统计<Tabs.Indicator/></Tabs.Tab>
+                        <Tabs.ListContainer className="mx-auto w-fit max-w-full"><Tabs.List aria-label={t("统计内容")} className="!w-max !min-w-0 gap-2">
+                            <Tabs.Tab id="rankings" className={STATS_TAB_CLASS}>{t(rankingsTitle)}<Tabs.Indicator/></Tabs.Tab>
+                            <Tabs.Tab id="maps" className={STATS_TAB_CLASS}>{t("单图成绩")}<Tabs.Indicator/></Tabs.Tab>
+                            <Tabs.Tab id="rating" className={STATS_TAB_CLASS}>{t("个人 Rating")}<Tabs.Indicator/></Tabs.Tab>
+                            <Tabs.Tab id="stats" className={STATS_TAB_CLASS}>{t("图池统计")}<Tabs.Indicator/></Tabs.Tab>
                         </Tabs.List></Tabs.ListContainer>
                     <Tabs.Panel id="rankings" className="min-w-0 !p-0 !mt-5">
                     {section === "rankings" && <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-3"><h2 className={STATS_HEADING_CLASS}>{rankingsTitle}</h2>
-                            {rankingsLoading && <Spinner size="sm" aria-label="正在更新排名"/>}</div>
-                        {rankingsError && <p role="alert" className="text-sm text-danger">{rankingsError.message}</p>}
-                        {isQualifier && rankingsLoading && rankings.length === 0 ? <Spinner aria-label="正在加载资格赛排名"/>
+                        <div className="flex items-center gap-3"><h2 className={STATS_HEADING_CLASS}>{t(rankingsTitle)}</h2>
+                            {rankingsLoading && <Spinner size="sm" aria-label={t("正在更新排名")}/>}</div>
+                        {rankingsError && <p role="alert" className="text-sm text-danger">{t.feedback(rankingsError.message)}</p>}
+                        {isQualifier && rankingsLoading && rankings.length === 0 ? <Spinner aria-label={t("正在加载资格赛排名")}/>
                             : <LeaderboardPanel key={`${currentRound.stage_name}:rankings`} leaderboard={rankings} players={players} isTeamLeaderboard={isQualifier && isTeamRound} fullDetails label={rankingsTitle}/>}
                     </div>}
                     </Tabs.Panel>
                     <Tabs.Panel id="rating" className="min-w-0 !p-0 !mt-5">
                     {section === "rating" && <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-3"><h2 className={STATS_HEADING_CLASS}>个人 Rating 排名</h2>
-                            {contextLoading && <Spinner size="sm" aria-label="正在更新 Rating"/>}</div>
+                        <div className="flex items-center gap-3"><h2 className={STATS_HEADING_CLASS}>{t("个人 Rating 排名")}</h2>
+                            {contextLoading && <Spinner size="sm" aria-label={t("正在更新 Rating")}/>}</div>
                         <details className="rounded-lg border border-default-200 bg-default-50 text-sm">
-                            <summary className="cursor-pointer px-4 py-3 font-medium text-default-700">Rating 计算公式</summary>
+                            <summary className="cursor-pointer px-4 py-3 font-medium text-default-700">{t("Rating 计算公式")}</summary>
                             <div className="flex flex-col gap-4 border-t border-default-200 p-4 leading-relaxed text-default-600">
                                 <RatingFormula/>
                                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                                    <dt className="font-mono font-bold">Sᵢ</dt><dd>选手第 i 次出场的单图得分。同一谱面多次出场逐局计入，不只取最高分；重复导入的同一条成绩只计一次。</dd>
-                                    <dt className="font-mono font-bold">Mᵢ</dt><dd>本轮该谱面的中位数基准：先计算每位选手在这张图上的平均分，再取这些平均分的中位数。每位选手只贡献一个均分，多打一场不会增加其在基准中的权重；人数为偶数时，取中间两个均分的平均值。</dd>
-                                    <dt className="font-mono font-bold">n</dt><dd>选手在当前轮次实际出场的单图局数，不同于比赛场数。</dd>
-                                    <dt className="font-mono font-bold">m</dt><dd>选手实际参加的赛程比赛数量。同一场比赛使用多个 MP 房间仍只算一场。</dd>
-                                    <dt className="font-mono font-bold">Nⱼ</dt><dd>选手参加的第 j 场比赛里，所有实际出场的已报名选手的平均出场局数。未出场的替补不计入人数；ΣNⱼ 是这些比赛的平均出场局数之和。</dd>
+                                    <dt className="font-mono font-bold">Sᵢ</dt><dd>{t("选手第 i 次出场的单图得分。同一谱面多次出场逐局计入，不只取最高分；重复导入的同一条成绩只计一次。")}</dd>
+                                    <dt className="font-mono font-bold">Mᵢ</dt><dd>{t("本轮该谱面的中位数基准：先计算每位选手在这张图上的平均分，再取这些平均分的中位数。每位选手只贡献一个均分，多打一场不会增加其在基准中的权重；人数为偶数时，取中间两个均分的平均值。")}</dd>
+                                    <dt className="font-mono font-bold">n</dt><dd>{t("选手在当前轮次实际出场的单图局数，不同于比赛场数。")}</dd>
+                                    <dt className="font-mono font-bold">m</dt><dd>{t("选手实际参加的赛程比赛数量。同一场比赛使用多个 MP 房间仍只算一场。")}</dd>
+                                    <dt className="font-mono font-bold">Nⱼ</dt><dd>{t("选手参加的第 j 场比赛里，所有实际出场的已报名选手的平均出场局数。未出场的替补不计入人数；ΣNⱼ 是这些比赛的平均出场局数之和。")}</dd>
                                 </dl>
                                 <div className="flex flex-col gap-2">
-                                    <p><strong className="text-default-800">平均表现：</strong>每局得分先除以该图的中位数基准，再对所有出场取平均。P = 1 表示平均相对表现处于中位数基准，P &gt; 1 表示高于基准。</p>
-                                    <p><strong className="text-default-800">出场修正：</strong>实际出场少于所参加比赛的平均出场量时，系数小于 1；达到或超过平均出场量时，系数固定为 1，不额外奖励高出场量。</p>
-                                    <p><strong className="text-default-800">示例：</strong>平均表现 P = 1，实际出场 4 局，ΣNⱼ = 8，则 Rating = ∛(4/8) ≈ 0.7937。在基准、平均表现和出场比例相同的情况下，多打一场不会直接提高 Rating。</p>
+                                    <p><strong className="text-default-800">{t("平均表现：")}</strong>{t("每局得分先除以该图的中位数基准，再对所有出场取平均。P = 1 表示平均相对表现处于中位数基准，P &gt; 1 表示高于基准。")}</p>
+                                    <p><strong className="text-default-800">{t("出场修正：")}</strong>{t("实际出场少于所参加比赛的平均出场量时，系数小于 1；达到或超过平均出场量时，系数固定为 1，不额外奖励高出场量。")}</p>
+                                    <p><strong className="text-default-800">{t("示例：")}</strong>{t("平均表现 P = 1，实际出场 4 局，ΣNⱼ = 8，则 Rating = ∛(4/8) ≈ 0.7937。在基准、平均表现和出场比例相同的情况下，多打一场不会直接提高 Rating。")}</p>
                                 </div>
                                 <ul className="list-disc space-y-1 pl-5">
-                                    <li>仅统计当前轮次图池内的有效记录，未打的谱面不作为 0 分计入平均表现。</li>
-                                    <li>单图中位数基准为 0 时，该图每局的相对表现按 0 计，出场局数仍计入。</li>
-                                    <li>至少打过 {MIN_RATING_MAPS} 张不同谱面且比赛关联完整后进入正式排名；不足 {MIN_RATING_MAPS} 张仍展示 Rating，不计正式名次。</li>
-                                    <li>缺少或无法唯一确定比赛关联时，Rating 显示为“–”，不计正式名次。</li>
+                                    <li>{t("仅统计当前轮次图池内的有效记录，未打的谱面不作为 0 分计入平均表现。")}</li>
+                                    <li>{t("单图中位数基准为 0 时，该图每局的相对表现按 0 计，出场局数仍计入。")}</li>
+                                    <li>{t("至少打过")} {MIN_RATING_MAPS} {t("张不同谱面且比赛关联完整后进入正式排名；不足")} {MIN_RATING_MAPS} {t("张仍展示 Rating，不计正式名次。")}</li>
+                                    <li>{t("缺少或无法唯一确定比赛关联时，Rating 显示为“–”，不计正式名次。")}</li>
                                 </ul>
                             </div>
                         </details>
-                        {contextError && <p role="alert" className="text-sm text-danger">{contextError.message}</p>}
+                        {contextError && <p role="alert" className="text-sm text-danger">{t.feedback(contextError.message)}</p>}
                         <LeaderboardPanel key={currentRound.stage_name} leaderboard={personalRating} players={players}/>
                     </div>}
                     </Tabs.Panel>
 
                     <Tabs.Panel id="stats" className="min-w-0 !p-0 !mt-5">
                     {section === "stats" && <div className="flex flex-col gap-4">
-                        <h2 className={STATS_HEADING_CLASS}>图池数据统计</h2>
+                        <h2 className={STATS_HEADING_CLASS}>{t("图池数据统计")}</h2>
                         <StatsTable stats={stats} stageName={currentRound.stage_name} />
                     </div>}
                     </Tabs.Panel>
 
                     <Tabs.Panel id="maps" className="min-w-0 !p-0 !mt-5">
                     {section === "maps" && <div className="flex flex-col gap-4">
-                        <h2 className={STATS_HEADING_CLASS}>单图成绩排行</h2>
+                        <h2 className={STATS_HEADING_CLASS}>{t("单图成绩排行")}</h2>
                         <MapScoresGrid
                             key={`${currentRound.stage_name}:${isTeamRound}`}
                             stage={stage}
@@ -241,6 +243,7 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
 const LeaderboardPanel = ({leaderboard, players = [], isTeamLeaderboard = false, fullDetails = false, label}: {
     leaderboard: LeaderboardRow[], players?: Player[], isTeamLeaderboard?: boolean, fullDetails?: boolean, label?: string,
 }) => {
+    const t = useTranslations();
     const playerByName = useMemo(() => new Map(players.map(player => [player.name, player])), [players]);
     const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
         column: "Rating",
@@ -344,14 +347,14 @@ const LeaderboardPanel = ({leaderboard, players = [], isTeamLeaderboard = false,
         return "";
     };
 
-    if (leaderboard.length === 0) return <div className="text-default-400 p-4">暂无排行数据</div>;
+    if (leaderboard.length === 0) return <div className="text-default-400 p-4">{t("暂无排行数据")}</div>;
 
     return (
         <div className="flex min-w-0 max-w-full flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-default-500">{leaderboard.length} {isTeamLeaderboard ? "支队伍" : "名选手"}</span>
+            <span className="text-sm text-default-500">{leaderboard.length} {isTeamLeaderboard ? t("支队伍") : t("名选手")}</span>
         </div>
-        <div role="region" aria-label={label ?? (isTeamLeaderboard ? "资格赛队伍排名" : "个人 Rating 排名")} tabIndex={0} className="max-h-[60vh] min-h-[200px] min-w-0 max-w-full overflow-auto rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-white/5 dark:bg-zinc-900">
+        <div role="region" aria-label={t(label) ?? (isTeamLeaderboard ? t("资格赛队伍排名") : t("个人 Rating 排名"))} tabIndex={0} className="max-h-[60vh] min-h-[200px] min-w-0 max-w-full overflow-auto rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-white/5 dark:bg-zinc-900">
             <table className="ranking-table w-max min-w-full border-separate border-spacing-0 text-sm tabular-nums">
                 <thead className="sticky top-0 z-20 bg-zinc-100 dark:bg-zinc-800">
                 <tr>
@@ -372,7 +375,7 @@ const LeaderboardPanel = ({leaderboard, players = [], isTeamLeaderboard = false,
                                 }}
                             >
                                 <span className="inline-flex items-center gap-1">
-                                    {column === "name" ? (isTeamLeaderboard ? "队伍" : "选手") : column}
+                                    {column === "name" ? (isTeamLeaderboard ? t("队伍") : t("选手")) : t(column)}
                                     {isSorted && <span>{sortDescriptor.direction === "ascending" ? "↑" : "↓"}</span>}
                                 </span>
                             </th>
@@ -391,7 +394,7 @@ const LeaderboardPanel = ({leaderboard, players = [], isTeamLeaderboard = false,
                                 const keyStr = columnKey.toString();
                                 const rawVal = getKeyValue(row, columnKey);
                                 const isNumericRating = keyStr === "Rating" && typeof rawVal === "number" && Number.isFinite(rawVal);
-                                const displayVal = isNumericRating ? rawVal.toFixed(4) : rawVal ?? "-";
+                                const displayVal = isNumericRating ? rawVal.toFixed(4) : keyStr === "状态" ? t(rawVal) : rawVal ?? "-";
                                 const style = getCellStyle(keyStr, rawVal);
                                 return (
                                     <td key={keyStr} className={`${rowBackground} whitespace-nowrap px-3 py-3 ${keyStr === '#' ? "sticky left-0 z-10 w-10 min-w-10 text-center sm:w-14 sm:min-w-14" : keyStr === 'name' ? "sticky left-10 z-10 w-36 min-w-36 max-w-36 text-left sm:left-14 sm:w-48 sm:min-w-48 sm:max-w-48" : "text-right"}`}>
@@ -417,6 +420,7 @@ const LeaderboardPanel = ({leaderboard, players = [], isTeamLeaderboard = false,
 };
 // --- 子组件 2: 统计表格 ---
 const StatsTable = ({ stats, stageName }: { stats: Stats[], stageName: string }) => {
+    const t = useTranslations();
     const currentStats = useMemo(() => stats.filter(s => s.stage_name === stageName), [stats, stageName]);
 
     return (
@@ -434,7 +438,7 @@ const StatsTable = ({ stats, stageName }: { stats: Stats[], stageName: string })
                 <tbody>
                 {currentStats.length === 0 ? (
                     <tr>
-                        <td colSpan={STATS_COLUMNS.length} className="px-4 py-8 text-center text-default-400">暂无统计数据</td>
+                        <td colSpan={STATS_COLUMNS.length} className="px-4 py-8 text-center text-default-400">{t("暂无统计数据")}</td>
                     </tr>
                 ) : currentStats.map((item) => (
                     <tr key={item.mod_name} className="border-t border-zinc-200/70 dark:border-white/[0.06]">
@@ -467,6 +471,7 @@ const StatsTable = ({ stats, stageName }: { stats: Stats[], stageName: string })
 const MapScoresGrid = ({ stage, round, scores, players, teams, isTeamRound }: {
     stage: Stage[], round: TournamentRoundInfo, scores: Score[], players?: Player[], teams: Team[], isTeamRound: boolean,
 }) => {
+    const t = useTranslations();
     const [view, setView] = useState(isTeamRound ? "team" : "player");
     // 获取当前轮次的图池
     const currentMapBracket = useMemo(() =>
@@ -480,15 +485,15 @@ const MapScoresGrid = ({ stage, round, scores, players, teams, isTeamRound }: {
         );
     }, [currentMapBracket]);
 
-    if (allMaps.length === 0) return <div className="text-default-400 p-4">暂无图池信息</div>;
+    if (allMaps.length === 0) return <div className="text-default-400 p-4">{t("暂无图池信息")}</div>;
 
     return (
         <>
         {isTeamRound &&
             <Tabs selectedKey={view} onSelectionChange={key => setView(String(key))}>
-                <Tabs.ListContainer><Tabs.List aria-label="单图成绩类型">
-                    <Tabs.Tab id="team">队伍成绩<Tabs.Indicator/></Tabs.Tab>
-                    <Tabs.Tab id="player">个人成绩<Tabs.Indicator/></Tabs.Tab>
+                <Tabs.ListContainer><Tabs.List aria-label={t("单图成绩类型")}>
+                    <Tabs.Tab id="team">{t("队伍成绩")}<Tabs.Indicator/></Tabs.Tab>
+                    <Tabs.Tab id="player">{t("个人成绩")}<Tabs.Indicator/></Tabs.Tab>
                 </Tabs.List></Tabs.ListContainer>
             </Tabs>
         }
@@ -513,6 +518,7 @@ const MapScoresGrid = ({ stage, round, scores, players, teams, isTeamRound }: {
 const SingleMapCard = ({ map, roundName, scores, players, teams, showTeams }: {
     map: any, roundName: string, scores: Score[], players?: Player[], teams: Team[], showTeams: boolean,
 }) => {
+    const t = useTranslations();
     const modColor = getModColor(map.mod);
 
     // 过滤并排序成绩
@@ -625,7 +631,7 @@ const SingleMapCard = ({ map, roundName, scores, players, teams, showTeams }: {
                     </div>
                 ) : (
                     <div className="h-full flex flex-col items-center justify-center text-default-400 gap-2 min-h-[200px]">
-                        <p>暂无成绩数据</p>
+                        <p>{t("暂无成绩数据")}</p>
                     </div>
                 )}
             </Card.Content>
@@ -634,16 +640,18 @@ const SingleMapCard = ({ map, roundName, scores, players, teams, showTeams }: {
 }
 
 const TeamMapScores = ({scores, players}: {scores: TeamMapScore[], players?: Player[]}) => {
-    if (scores.length === 0) return <div className="flex min-h-[200px] items-center justify-center p-4 text-default-400">暂无队伍成绩数据</div>;
+    const t = useTranslations();
+    const locale = useLocale();
+    if (scores.length === 0) return <div className="flex min-h-[200px] items-center justify-center p-4 text-default-400">{t("暂无队伍成绩数据")}</div>;
     const gridClass = "grid grid-cols-[24px_minmax(0,1fr)_100px] gap-2 @min-[360px]:grid-cols-[32px_minmax(0,1fr)_110px]";
     return <div className="flex flex-col">
         <div className={`${gridClass} sticky top-0 z-30 border-b border-zinc-200 bg-zinc-100 p-3 text-xs font-bold text-zinc-500 dark:border-white/[0.08] dark:bg-zinc-800`}>
-            <span className="text-center">#</span><span>队伍</span><span className="text-right">合计分数</span>
+            <span className="text-center">#</span><span>{t("队伍")}</span><span className="text-right">{t("合计分数")}</span>
         </div>
         {scores.map(entry => {
             const rank = scores.findIndex(other => other.score === entry.score) + 1;
             return <details key={entry.team.name} className="group border-b border-zinc-200/70 text-sm last:border-b-0 dark:border-white/[0.06]">
-                <summary aria-label={`查看 ${entry.team.name} 的成员成绩`} className={`${gridClass} cursor-pointer list-none items-center p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-white/5 [&::-webkit-details-marker]:hidden`}>
+                <summary aria-label={t("查看 {0} 的成员成绩", entry.team.name)} className={`${gridClass} cursor-pointer list-none items-center p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-white/5 [&::-webkit-details-marker]:hidden`}>
                     <span className={`text-center font-bold ${rank <= 3 ? "text-primary" : "text-zinc-500 dark:text-zinc-400"}`}>{rank}</span>
                     <span className="flex min-w-0 items-center gap-2">
                         <Avatar size="sm" className="hidden shrink-0 @min-[360px]:flex">
@@ -651,13 +659,13 @@ const TeamMapScores = ({scores, players}: {scores: TeamMapScore[], players?: Pla
                             <Avatar.Fallback>{entry.team.name[0] ?? "?"}</Avatar.Fallback>
                         </Avatar>
                         <span className="min-w-0"><span className="block break-all font-medium text-zinc-900 dark:text-zinc-100">{entry.team.name}</span>
-                            <span className="block text-xs text-default-500">{entry.members.length} 名成员 <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-180">⌄</span></span>
+                            <span className="block text-xs text-default-500">{entry.members.length} {t("名成员")} <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-180">⌄</span></span>
                         </span>
                     </span>
                     <span className="text-right font-mono font-bold text-zinc-900 dark:text-zinc-100">{entry.score.toLocaleString()}</span>
                 </summary>
                 <div className="border-t border-default-200 bg-default-100/50 px-3 py-2">
-                    <p className="mb-2 text-xs text-default-500">{formatLocalDateTime(entry.start_time) || entry.start_time}</p>
+                    <p className="mb-2 text-xs text-default-500">{formatLocalDateTime(entry.start_time, undefined, locale) || entry.start_time}</p>
                     {entry.members.map(score => {
                         const player = players?.find(player => String(player.uid) === String(score.player));
                         return <div key={score.player} className="flex items-center justify-between gap-3 py-1.5">

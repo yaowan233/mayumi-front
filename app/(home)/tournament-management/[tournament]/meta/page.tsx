@@ -1,4 +1,5 @@
 "use client"
+import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 import React, {useContext, useEffect, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
@@ -20,6 +21,7 @@ const EditIcon = () => (
 );
 
 export default function EditTournamentMetaPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const tournament_abbr = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
@@ -107,7 +109,7 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
             await saveDraftSection(tournamentName, "meta", formData);
             draftSaved = true;
             if (!shouldPublish) {
-                alert('草稿已保存，公开页面尚未更新');
+                alert(t("草稿已保存，公开页面尚未更新"));
                 return;
             }
 
@@ -138,9 +140,9 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <EditIcon/>
-                    编辑赛事信息
+                    {t("编辑赛事信息")}
                 </h1>
-                <p className="text-default-500">修改比赛的基本设置、规则、介绍等元数据，可保存为草稿或直接发布。</p>
+                <p className="text-default-500">{t("修改比赛的基本设置、规则、介绍等元数据，可保存为草稿或直接发布。")}</p>
             </div>
 
             <TournamentInfoForm formData={formData} setFormData={setFormData} errMsg={errMsg}/>
@@ -156,17 +158,17 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
                             onPress={() => router.back()}
                             className="font-medium text-default-500 hover:text-foreground"
                         >
-                            取消
+                            {t("取消")}
                         </Button>
                         <div className="text-danger font-medium text-sm animate-pulse">
-                            {errMsg && <span>⚠️ {errMsg}</span>}
+                            {errMsg && <span>⚠️ {t.feedback(errMsg)}</span>}
                         </div>
                     </div>
 
                     <DraftSaveActions
                         pendingAction={pendingAction}
                         canPublish={canPublish}
-                        publishLabel={isApproved ? "保存并发布" : "保存并提交审核"}
+                        publishLabel={isApproved ? t("保存并发布") : t("保存并提交审核")}
                         onSave={() => handleUpdateTournament("save")}
                         onPublish={() => handleUpdateTournament("publish")}
                     />

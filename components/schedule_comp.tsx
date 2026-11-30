@@ -1,4 +1,5 @@
 "use client"
+import {useTranslations} from "@/components/language";
 
 import NextLink from "next/link";
 import useSWR from "swr";
@@ -41,6 +42,7 @@ export const ScheduleComp = ({tabs, tournament_name, tournamentPlayers}: {
     tournament_name: string,
     tournamentPlayers: TournamentPlayers
 }) => {
+    const t = useTranslations();
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const initialStages = tabs ?? [];
@@ -72,9 +74,9 @@ export const ScheduleComp = ({tabs, tournament_name, tournamentPlayers}: {
 
     return (
         <div className="w-full flex flex-col items-center">
-            {publishedDraw && <nav aria-label="赛程显示方式" className="mb-4 flex max-w-full gap-2 rounded-xl bg-default-100/60 p-1">
-                <NextLink href={getScheduleHref({view: "list"})} prefetch={false} onNavigate={event => navigateSchedule(event, {view: "list"})} scroll={false} aria-current={!showBracket ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${!showBracket ? "bg-surface text-primary shadow-sm" : "text-default-500 hover:text-primary"}`}>赛程列表</NextLink>
-                <NextLink href={getScheduleHref({view: "bracket"})} prefetch={false} onNavigate={event => navigateSchedule(event, {view: "bracket"})} scroll={false} aria-current={showBracket ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${showBracket ? "bg-surface text-primary shadow-sm" : "text-default-500 hover:text-primary"}`}>对阵图</NextLink>
+            {publishedDraw && <nav aria-label={t("赛程显示方式")} className="mb-4 flex max-w-full gap-2 rounded-xl bg-default-100/60 p-1">
+                <NextLink href={getScheduleHref({view: "list"})} prefetch={false} onNavigate={event => navigateSchedule(event, {view: "list"})} scroll={false} aria-current={!showBracket ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${!showBracket ? "bg-surface text-primary shadow-sm" : "text-default-500 hover:text-primary"}`}>{t("赛程列表")}</NextLink>
+                <NextLink href={getScheduleHref({view: "bracket"})} prefetch={false} onNavigate={event => navigateSchedule(event, {view: "bracket"})} scroll={false} aria-current={showBracket ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${showBracket ? "bg-surface text-primary shadow-sm" : "text-default-500 hover:text-primary"}`}>{t("对阵图")}</NextLink>
             </nav>}
             {showBracket && publishedDraw ? <div className="w-full pb-8"><TournamentDrawBoard state={publishedDraw}/></div> : <>
             <div className="w-full border-b border-zinc-200 dark:border-white/[0.08]">
@@ -113,12 +115,15 @@ export const ScheduleComp = ({tabs, tournament_name, tournamentPlayers}: {
     )
 }
 
-const PersonalScheduleSection = ({children}: {children: React.ReactNode}) => (
-    <section aria-label="我的比赛" className="rounded-2xl border-2 border-primary/50 bg-primary/5 p-4 shadow-sm sm:p-5">
-        <h2 className="mb-4 text-xl font-black text-primary">我的比赛</h2>
-        {children}
-    </section>
-);
+const PersonalScheduleSection = ({children}: {children: React.ReactNode}) => {
+    const t = useTranslations();
+    return (
+        <section aria-label={t("我的比赛")} className="rounded-2xl border-2 border-primary/50 bg-primary/5 p-4 shadow-sm sm:p-5">
+            <h2 className="mb-4 text-xl font-black text-primary">{t("我的比赛")}</h2>
+            {children}
+        </section>
+    );
+};
 
 // ---------------------- TeamComp (分组/双败) ----------------------
 const TeamComp = ({schedule, tournament_name, tournament_players, setSchedule}: {
@@ -127,6 +132,7 @@ const TeamComp = ({schedule, tournament_name, tournament_players, setSchedule}: 
     tournament_players: TournamentPlayers,
     setSchedule: Dispatch<SetStateAction<ScheduleStage[]>>
 }) => {
+    const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
     const {mine, others} = partitionMyMatches(
         expandMatchPossibilities(schedule.match_info ?? []),
@@ -147,7 +153,7 @@ const TeamComp = ({schedule, tournament_name, tournament_players, setSchedule}: 
                     <Accordion.Heading>
                         <Accordion.Trigger className="w-full bg-transparent py-1 hover:!bg-transparent data-[hover=true]:!bg-transparent data-[hovered=true]:!bg-transparent">
                             <div className="min-w-0 flex-1">
-                                {personal && <p className="text-left text-xs font-semibold text-primary">{match_info.is_winner_bracket ? "胜者组" : "败者组"}</p>}
+                                {personal && <p className="text-left text-xs font-semibold text-primary">{match_info.is_winner_bracket ? t("胜者组") : t("败者组")}</p>}
                                 <VSInfoComp match_info={match_info}/>
                             </div>
                             <Accordion.Indicator className="ml-3 h-4 w-4 shrink-0" />
@@ -170,7 +176,7 @@ const TeamComp = ({schedule, tournament_name, tournament_players, setSchedule}: 
     const renderBracketHeader = (title: string, color: "success" | "danger" | "primary") => (
         <div className="flex items-center gap-4 my-4">
             <Chip color={color === "primary" ? "accent" : color} variant="soft" size="lg" className="font-bold min-w-fit">
-                {title}
+                {t(title)}
             </Chip>
             <Separator className="flex-1" />
         </div>
@@ -195,6 +201,7 @@ const TeamComp = ({schedule, tournament_name, tournament_players, setSchedule}: 
 
 
 const VSInfoComp = ({match_info}: {match_info: MatchInfo}) => {
+    const t = useTranslations();
     const hasMounted = useHasMounted();
     const [left, right] = scheduleDisplaySides(match_info);
     const score1 = left.score ?? 0;
@@ -212,7 +219,7 @@ const VSInfoComp = ({match_info}: {match_info: MatchInfo}) => {
 
     return (
         <div className="w-full">
-            {match_info.is_possible && <p className="mb-1 text-center text-xs text-default-500">{`可能对阵 · ${match_info.draw_match_id ?? "等待晋级"}`}</p>}
+            {match_info.is_possible && <p className="mb-1 text-center text-xs text-default-500">{t("可能对阵 · {0}", match_info.draw_match_id ?? t("等待晋级"))}</p>}
             <div className="grid grid-cols-1 md:grid-cols-[100px_1fr_auto_1fr_100px] items-center gap-y-2 md:gap-x-4 py-2 w-full">
 
                 {/* 1. 左侧：时间区域 (PC端显示，移动端隐藏或变样式) */}
@@ -336,6 +343,7 @@ const MatchInfoComp = ({match_info, stage_name, tournament_name, tournament_play
     allowWarmup?: boolean,
     setSchedule: Dispatch<SetStateAction<ScheduleStage[]>>
 }) => {
+    const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
     const playerUID = currentUser?.currentUser?.uid;
     const info = tournament_players.players.find(player => player.uid === playerUID);
@@ -343,7 +351,7 @@ const MatchInfoComp = ({match_info, stage_name, tournament_name, tournament_play
     // 封装一个简单的 Section 组件
     const renderInfoSection = ({ title, role, list, canJoin }: any) => (
         <div className="flex flex-col gap-2 p-3 bg-default-50 rounded-lg border border-transparent hover:border-default-200 transition-colors">
-            <h4 className="text-small font-bold uppercase text-default-500 mb-1">{title}</h4>
+            <h4 className="text-small font-bold uppercase text-default-500 mb-1">{t(title)}</h4>
             <div className="flex flex-wrap gap-2">
                 {list?.map((person: SimpleInfo) => (
                     (playerUID && person.uid.includes(playerUID)) ?
@@ -374,21 +382,21 @@ const MatchInfoComp = ({match_info, stage_name, tournament_name, tournament_play
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                     <div className="flex flex-col gap-3 min-w-0">
-                        <Chip color="accent" variant="soft" className="self-center">{match_info.team1?.name || "待定"} 热手图</Chip>
+                        <Chip color="accent" variant="soft" className="self-center">{match_info.team1?.name || t("待定")} {t("热手图")}</Chip>
                         <div className="w-full">
                             {match_info.team1_warmup ?
                                 <MapComp map={match_info.team1_warmup}/> :
-                                <div className="text-center text-default-400 py-4">暂无热手图</div>
+                                <div className="text-center text-default-400 py-4">{t("暂无热手图")}</div>
                             }
                         </div>
                         <WarmupSelect uid={match_info.team1?.uid ?? []} team={1} match_id={match_info.match_id} stage_name={stage_name} tournament_name={tournament_name} start_time={match_info.datetime}/>
                     </div>
                     <div className="flex flex-col gap-3 min-w-0">
-                        <Chip color="danger" variant="soft" className="self-center">{match_info.team2?.name || "待定"} 热手图</Chip>
+                        <Chip color="danger" variant="soft" className="self-center">{match_info.team2?.name || t("待定")} {t("热手图")}</Chip>
                         <div className="w-full">
                             {match_info.team2_warmup ?
                                 <MapComp map={match_info.team2_warmup}/> :
-                                <div className="text-center text-default-400 py-4">暂无热手图</div>
+                                <div className="text-center text-default-400 py-4">{t("暂无热手图")}</div>
                             }
                         </div>
                         <WarmupSelect uid={match_info.team2?.uid ?? []} team={2} match_id={match_info.match_id} stage_name={stage_name} tournament_name={tournament_name} start_time={match_info.datetime}/>
@@ -405,6 +413,7 @@ const GroupComp = ({schedule, tournament_name, tournamentPlayers, setSchedule}: 
     tournamentPlayers: TournamentPlayers,
     setSchedule: Dispatch<SetStateAction<ScheduleStage[]>>
 }) => {
+    const t = useTranslations();
     const hasMounted = useHasMounted();
     const currentUser = useContext(CurrentUserContext);
     const playerUID = currentUser?.currentUser?.uid;
@@ -452,7 +461,7 @@ const GroupComp = ({schedule, tournament_name, tournamentPlayers, setSchedule}: 
                         <Card.Content className="flex flex-col gap-4 !px-4 !py-4">
                             <div className="rounded-lg bg-zinc-100/70 p-3 dark:bg-black/15">
                                 <div className="mb-2 flex items-center justify-between">
-                                    <span className="text-xs font-bold uppercase text-zinc-500 dark:text-zinc-400">裁判</span>
+                                    <span className="text-xs font-bold uppercase text-zinc-500 dark:text-zinc-400">{t("裁判")}</span>
                                     <Chip size="sm" variant="soft">{lobby.referee?.length || 0}</Chip>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
@@ -466,7 +475,7 @@ const GroupComp = ({schedule, tournament_name, tournamentPlayers, setSchedule}: 
                             </div>
                             <div className="rounded-lg bg-zinc-100/70 p-3 dark:bg-black/15">
                                 <div className="mb-2 flex items-center justify-between">
-                                    <span className="text-xs font-bold uppercase text-zinc-500 dark:text-zinc-400">选手</span>
+                                    <span className="text-xs font-bold uppercase text-zinc-500 dark:text-zinc-400">{t("选手")}</span>
                                     <Chip size="sm" variant="soft" color={lobby.participants?.length === 16 ? "danger" : "default"}>
                                         {lobby.participants?.length || 0} / 16
                                     </Chip>
@@ -523,8 +532,9 @@ const WithDeletePersonInfo = ({tournament_name, stage_name, info, lobbyInfo, rol
     role: string,
     setSchedule: Dispatch<SetStateAction<ScheduleStage[]>>
 }) => {
+    const t = useTranslations();
     const handleSignOut = async () => {
-        if(!confirm("确定要取消报名吗？")) return;
+        if(!confirm(t("确定要取消报名吗？"))) return;
 
         const res = await fetch(
             siteConfig.backend_url + `/api/sign-out-match?tournament_name=${encodeURIComponent(tournament_name)}&stage_name=${encodeURIComponent(stage_name)}&match_id=${lobbyInfo.match_id}&role=${encodeURIComponent(role)}`,
@@ -617,7 +627,7 @@ const WithDeletePersonInfo = ({tournament_name, stage_name, info, lobbyInfo, rol
                 type="button"
                 className="ml-0.5 inline-flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-full text-xs leading-none transition-all hover:bg-black/10 hover:text-danger active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 dark:hover:bg-white/10 dark:hover:text-danger"
                 onClick={handleSignOut}
-                aria-label="取消报名"
+                aria-label={t("取消报名")}
             >
                 x
             </button>
@@ -633,6 +643,7 @@ const ParticipantJoinHere = ({tournament_name, stage_name, lobbyInfo, role, setS
     role: string,
     setSchedule: Dispatch<SetStateAction<ScheduleStage[]>>
 }) => {
+    const t = useTranslations();
     return (
         <Button
             size="sm"
@@ -709,11 +720,11 @@ const ParticipantJoinHere = ({tournament_name, stage_name, lobbyInfo, role, setS
                           }
                           return prev
                       })
-                      alert("报名成功")
+                      alert(t("报名成功"))
                   }
             }}
         >
-            加入
+            {t("加入")}
         </Button>
     )
 }
@@ -789,20 +800,24 @@ const MapComp = ({map}: { map: map }) => {
 };
 
 
-const StatItem = ({ label, value }: { label: string, value: string | number }) => (
+const StatItem = ({ label, value }: { label: string, value: string | number }) => {
+    const t = useTranslations();
+    return (
   <div className="flex items-baseline gap-1">
     {/* 标签：小、半透明、大写 */}
     <span className="text-[10px] text-white/60 font-semibold uppercase tracking-wide">
-      {label}
+      {t(label)}
     </span>
     <span className="text-sm font-bold text-white leading-none">
       {value}
     </span>
   </div>
 );
+};
 
 
 const WarmupSelect = ({uid, team, tournament_name, stage_name, match_id, start_time}: any) => {
+    const t = useTranslations();
     const [map_id, setMapId] = useState("");
     const [preview, setPreview] = useState<map | null>(null);
     const [previewError, setPreviewError] = useState<string | null>(null);
@@ -844,19 +859,19 @@ const WarmupSelect = ({uid, team, tournament_name, stage_name, match_id, start_t
         <div className="flex min-w-0 flex-col gap-2 w-full mt-2">
             <div className="flex min-w-0 flex-col gap-2 w-full sm:flex-row sm:items-end">
                 <label className="flex w-full min-w-0 flex-1 flex-col gap-1 text-sm">
-                    <span className="font-bold text-zinc-700 dark:text-zinc-300">更换热手图</span>
+                    <span className="font-bold text-zinc-700 dark:text-zinc-300">{t("更换热手图")}</span>
                     <Input
                         className="w-full min-w-0"
                         inputMode="numeric"
-                        placeholder="Beatmap ID（例如 123456）"
+                        placeholder={t("Beatmap ID（例如 123456）")}
                         value={map_id}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMapId(e.target.value)}
                     />
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">注意：请输入单个难度的 Beatmap ID，而非谱面集 Beatmapset ID</span>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("注意：请输入单个难度的 Beatmap ID，而非谱面集 Beatmapset ID")}</span>
                 </label>
                 <Button size="sm" variant="primary" className="w-full shrink-0 sm:mb-5 sm:w-auto" onPress={async () => {
                     if (map_id == "" || isNaN(parseInt(map_id))) {
-                        alert("请输入正确的 Beatmap ID（纯数字）");
+                        alert(t("请输入正确的 Beatmap ID（纯数字）"));
                         return;
                     }
                     try {
@@ -866,22 +881,22 @@ const WarmupSelect = ({uid, team, tournament_name, stage_name, match_id, start_t
                         )
                         if (!res.ok) {
                             const error = await res.json().catch(() => null);
-                            alert(`提交失败：${typeof error?.detail === "string" ? error.detail : `服务器返回 HTTP ${res.status}，请稍后重试`}`);
+                            alert(t("提交失败：{0}", typeof error?.detail === "string" ? error.detail : t("服务器返回 HTTP {0}，请稍后重试", res.status)));
                             return;
                         }
-                        alert('更新成功 请等待服务器更新后 刷新页面查看');
+                        alert(t("更新成功 请等待服务器更新后 刷新页面查看"));
                     } catch (e) {
-                        alert("网络错误，无法连接到服务器，请检查网络后重试");
+                        alert(t("网络错误，无法连接到服务器，请检查网络后重试"));
                     }
                 }}>
-                    提交
+                    {t("提交")}
                 </Button>
             </div>
             {!invalidMapId && previewLoading && (
-                <div className="text-xs text-default-400 px-1">正在查询地图信息…</div>
+                <div className="text-xs text-default-400 px-1">{t("正在查询地图信息…")}</div>
             )}
             {!invalidMapId && previewError && (
-                <div className="text-xs text-danger px-1">{previewError}</div>
+                <div className="text-xs text-danger px-1">{t.feedback(previewError)}</div>
             )}
             {!invalidMapId && preview && <MapComp map={preview} />}
         </div>

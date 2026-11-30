@@ -1,3 +1,5 @@
+import {formatMessage} from "./i18n/format.ts";
+
 export interface DrawEntrant {id: string; name: string; avatar_url: string}
 export type DrawSource = {kind: "seed"; seed: number} | {kind: "bye"} | {kind: "pending"; label: string} | {kind: "winner" | "loser"; match_id: string};
 export interface DrawRound {id: string; name: string; stage_name?: string; bracket: "winner" | "loser" | "final"; best_of: number | null}
@@ -49,18 +51,18 @@ export async function requestDraw<T>(url: string, body?: unknown, method = "POST
     return data as T;
 }
 
-export function drawSlotLabel(state: TournamentDraw, match: DrawMatch, index: number): string {
+export function drawSlotLabel(state: TournamentDraw, match: DrawMatch, index: number, t = formatMessage): string {
     const entrant = state.entrants.find(p => p.id === match.teams[index]);
     if (entrant) return entrant.name;
-    if (match.status === "unneeded") return "无需加赛";
-    if (match.status === "bye") return "轮空";
+    if (match.status === "unneeded") return t("无需加赛");
+    if (match.status === "bye") return t("轮空");
     const source = match.sources[index];
-    if (source.kind === "bye") return "轮空";
-    if (source.kind === "seed") return `种子 ${source.seed}`;
+    if (source.kind === "bye") return t("轮空");
+    if (source.kind === "seed") return t("种子 {0}", source.seed);
     if (source.kind === "pending") return source.label;
     const parent = state.matches.find(m => m.id === source.match_id);
-    if (parent?.status === "bye" && parent[source.kind] === null) return "轮空";
-    return `${source.match_id} ${source.kind === "winner" ? "胜者" : "败者"}`;
+    if (parent?.status === "bye" && parent[source.kind] === null) return t("轮空");
+    return `${source.match_id} ${t(source.kind === "winner" ? "胜者" : "败者")}`;
 }
 
 export const DRAW_STATUS: Record<DrawMatch["status"], string> = {

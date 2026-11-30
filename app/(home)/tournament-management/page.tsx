@@ -1,4 +1,5 @@
 'use client'
+import {useTranslations} from "@/components/language";
 import {buttonVariants, Card, Chip, Tooltip} from "@heroui/react";
 import NextLink from "next/link";
 import {ManagementListSkeleton} from "@/components/page_skeleton";
@@ -81,6 +82,7 @@ const getRoleChipClass = (role: string) => {
 };
 
 export default function TournamentManagementPage() {
+    const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
     const [tournamentManagementInfo, setTournamentManagementInfo] = useState<TournamentManagementInfo[] | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -117,9 +119,9 @@ export default function TournamentManagementPage() {
                 <div>
                     <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                         <SettingIcon/>
-                        比赛管理
+                        {t("比赛管理")}
                     </h1>
-                    <p className="text-default-500 text-sm mt-1">管理您拥有权限的赛事，或发起新的比赛</p>
+                    <p className="text-default-500 text-sm mt-1">{t("管理您拥有权限的赛事，或发起新的比赛")}</p>
                 </div>
 
                 {isLoggedIn && (
@@ -128,7 +130,7 @@ export default function TournamentManagementPage() {
                         className={`${buttonVariants({variant: "primary"})} font-bold`}
                     >
                         <PlusIcon/>
-                        创建比赛
+                        {t("创建比赛")}
                     </NextLink>
                 )}
             </div>
@@ -140,9 +142,9 @@ export default function TournamentManagementPage() {
                 // 未登录 (保持不变)
                 <div className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-default-200 dark:border-default-100 rounded-2xl bg-default-50 dark:bg-zinc-900/30">
                     <LockIcon/>
-                    <h3 className="text-xl font-bold mt-4 text-default-600">请先登录</h3>
-                    <p className="text-default-400 text-sm mb-6">您需要登录 osu! 账号才能查看或管理比赛。</p>
-                    <div className="text-sm text-primary font-medium">请点击右上角头像进行登录</div>
+                    <h3 className="text-xl font-bold mt-4 text-default-600">{t("请先登录")}</h3>
+                    <p className="text-default-400 text-sm mb-6">{t("您需要登录 osu! 账号才能查看或管理比赛。")}</p>
+                    <div className="text-sm text-primary font-medium">{t("请点击右上角头像进行登录")}</div>
                 </div>
             ) : tournamentManagementInfo && tournamentManagementInfo.length > 0 ? (
                 // 已登录且有数据
@@ -172,7 +174,7 @@ export default function TournamentManagementPage() {
                                             size="sm"
                                             className="capitalize border-none min-w-fit"
                                         >
-                                            {statusConfig.label}
+                                            {t(statusConfig.label)}
                                         </Chip>
                                     </Card.Header>
 
@@ -187,7 +189,7 @@ export default function TournamentManagementPage() {
                                                         variant="soft"
                                                         className={`font-semibold ${getRoleChipClass(role)}`}
                                                     >
-                                                        {role}
+                                                        {t(role)}
                                                     </Chip>
                                                 );
                                             })}
@@ -199,7 +201,7 @@ export default function TournamentManagementPage() {
                                                 <Tooltip.Trigger>
                                                     <div className="mt-2 p-2 rounded-medium bg-danger-50 dark:bg-danger/10 border border-danger/20 flex items-start gap-2 text-danger text-xs font-medium cursor-help">
                                                         <div className="mt-0.5"><AlertIcon /></div>
-                                                        <span className="line-clamp-2">驳回原因: {info.reject_reason}</span>
+                                                        <span className="line-clamp-2">{t("驳回原因:")} {info.reject_reason}</span>
                                                     </div>
                                                 </Tooltip.Trigger>
                                                 <Tooltip.Content>{info.reject_reason}</Tooltip.Content>
@@ -209,14 +211,14 @@ export default function TournamentManagementPage() {
                                         {/* 如果是待审核，可以给一个温馨提示 */}
                                         {info.status === 'pending' && (
                                             <div className="mt-2 text-xs text-warning-600 dark:text-warning-400">
-                                                正在等待管理员审核，期间您可以修改信息。
+                                                {t("正在等待管理员审核，期间您可以修改信息。")}
                                             </div>
                                         )}
                                     </Card.Content>
 
                                     <Card.Footer className="px-6 pb-6 pt-0">
                                         <div className="text-tiny text-default-500 group-hover:text-primary/80 group-hover:translate-x-1 transition-all duration-300 flex items-center gap-1 font-medium">
-                                            {info.status === 'rejected' ? '去修改' : '进入管理后台'} <span>→</span>
+                                            {info.status === 'rejected' ? t("去修改") : t("进入管理后台")} <span>→</span>
                                         </div>
                                     </Card.Footer>
                                 </Card>
@@ -228,13 +230,13 @@ export default function TournamentManagementPage() {
                 // 无数据 (保持不变)
                 <div className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-default-200 dark:border-default-100 rounded-2xl bg-default-50 dark:bg-zinc-900/30">
                     <EmptyIcon/>
-                    <h3 className="text-xl font-bold mt-4 text-default-600">暂无管理的比赛</h3>
-                    <p className="text-default-400 text-sm mb-6">您目前没有参与管理的赛事，或者还没有创建比赛。</p>
+                    <h3 className="text-xl font-bold mt-4 text-default-600">{t("暂无管理的比赛")}</h3>
+                    <p className="text-default-400 text-sm mb-6">{t("您目前没有参与管理的赛事，或者还没有创建比赛。")}</p>
                     <NextLink
                         href="/create-tournament"
                         className={`${buttonVariants({variant: "secondary"})} font-bold`}
                     >
-                        立即创建新比赛
+                        {t("立即创建新比赛")}
                     </NextLink>
                 </div>
             )}

@@ -1,4 +1,5 @@
 "use client";
+import {LanguageSwitch, useTranslations} from "@/components/language";
 
 import {
     Alert,
@@ -187,6 +188,7 @@ function validateReplyProbability(value: string): string | undefined {
 }
 
 export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
+    const t = useTranslations();
     const [pageState, setPageState] = useState<PageState>("loading");
     const [ticket, setTicket] = useState<PublicTicket | null>(null);
     const [errorMessage, setErrorMessage] = useState("");
@@ -438,8 +440,8 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                     <Card.Content className="flex min-h-64 flex-col items-center justify-center gap-4 p-8 text-center">
                         <Spinner size="lg" color="accent"/>
                         <div>
-                            <p className="font-bold text-zinc-950 dark:text-white">正在验证一次性配置链接</p>
-                            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">不会读取或保存你的登录信息</p>
+                            <p className="font-bold text-zinc-950 dark:text-white">{t("正在验证一次性配置链接")}</p>
+                            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("不会读取或保存你的登录信息")}</p>
                         </div>
                     </Card.Content>
                 </Card>
@@ -455,13 +457,13 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/10 text-red-500">
                             <KeyIcon className="h-6 w-6"/>
                         </div>
-                        <Card.Title className="text-xl">无法打开配置链接</Card.Title>
+                        <Card.Title className="text-xl">{t("无法打开配置链接")}</Card.Title>
                     </Card.Header>
                     <Card.Content className="p-6">
                         <Alert status="danger" className={`${alertToneClass.danger} border-l-[3px]`}>
                             <Alert.Content>
-                                <Alert.Title>{errorMessage}</Alert.Title>
-                                <Alert.Description>出于安全原因，配置链接不能重复使用，也不能在过期后恢复。</Alert.Description>
+                                <Alert.Title>{t.feedback(errorMessage)}</Alert.Title>
+                                <Alert.Description>{t("出于安全原因，配置链接不能重复使用，也不能在过期后恢复。")}</Alert.Description>
                             </Alert.Content>
                         </Alert>
                     </Card.Content>
@@ -481,46 +483,46 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                         </div>
                         <div>
                             <Card.Title className="text-2xl">
-                                {connectionTestState === "passed" ? "模型连接已验证，配置已安全提交" : "配置已安全提交"}
+                                {connectionTestState === "passed" ? t("模型连接已验证，配置已安全提交") : t("配置已安全提交")}
                             </Card.Title>
                             <Card.Description className="mt-1">
                                 {connectionTestState === "passed"
-                                    ? "网页已实际调用模型；API Key 随后在浏览器内加密，中转服务器只能看到密文"
-                                    : "API Key 已在浏览器内加密，中转服务器只能看到密文"}
+                                    ? t("网页已实际调用模型；API Key 随后在浏览器内加密，中转服务器只能看到密文")
+                                    : t("API Key 已在浏览器内加密，中转服务器只能看到密文")}
                             </Card.Description>
                         </div>
                     </Card.Header>
                     <Card.Content className="flex flex-col gap-5 p-6 sm:p-8">
                         <div className="rounded-2xl border border-primary/20 bg-primary/[0.05] p-5 text-center dark:bg-primary/[0.08]">
-                            <div className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">一次性配置码</div>
+                            <div className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">{t("一次性配置码")}</div>
                             <div data-sentry-mask className="select-all break-all font-mono text-2xl font-black tracking-wider text-zinc-950 dark:text-white sm:text-3xl">
                                 {submitted.code}
                             </div>
                             <Button className="mt-5 w-full sm:w-auto" variant="primary" onPress={() => void copyCode()}>
                                 <CopyIcon className="h-4 w-4"/>
-                                {copied ? "已复制" : "复制配置码"}
+                                {copied ? t("已复制") : t("复制配置码")}
                             </Button>
                         </div>
 
                         <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
-                            <div className="mb-2 text-sm font-bold text-zinc-900 dark:text-white">下一步</div>
+                            <div className="mb-2 text-sm font-bold text-zinc-900 dark:text-white">{t("下一步")}</div>
                             <ol className="space-y-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                                <li>1. 返回机器人刚才发来配置链接的 QQ 私聊。</li>
-                                <li>2. 发送：<code className="rounded bg-zinc-200/70 px-1.5 py-0.5 font-mono text-primary dark:bg-white/10">{ticket?.scope === "private" ? "/提交个人API" : "/提交群API"} {submitted.code}</code></li>
-                                <li>3. Bot 会再做一次最终校验，通过后保存配置。</li>
+                                <li>{t("1. 返回机器人刚才发来配置链接的 QQ 私聊。")}</li>
+                                <li>{t("2. 发送：")}<code className="rounded bg-zinc-200/70 px-1.5 py-0.5 font-mono text-primary dark:bg-white/10">{ticket?.scope === "private" ? "/提交个人API" : "/提交群API"} {submitted.code}</code></li>
+                                <li>{t("3. Bot 会再做一次最终校验，通过后保存配置。")}</li>
                             </ol>
                         </div>
 
                         {errorMessage && (
                             <Alert status="warning" className={`${alertToneClass.warning} border-l-[3px]`}>
-                                <Alert.Content><Alert.Title>{errorMessage}</Alert.Title></Alert.Content>
+                                <Alert.Content><Alert.Title>{t.feedback(errorMessage)}</Alert.Title></Alert.Content>
                             </Alert>
                         )}
 
                         <div className="flex items-center justify-between gap-3 text-sm text-zinc-500 dark:text-zinc-400">
-                            <span>配置码使用一次后立即失效</span>
+                            <span>{t("配置码使用一次后立即失效")}</span>
                             <Chip size="sm" variant="soft" color={remaining === "0:00" ? "danger" : "warning"}>
-                                剩余 {remaining}
+                                {t("剩余")} {remaining}
                             </Chip>
                         </div>
                     </Card.Content>
@@ -540,31 +542,31 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                 <KeyIcon className="h-6 w-6"/>
                             </div>
                             <div>
-                                <Card.Title className="text-xl">{isPrivate ? "配置个人私聊大模型" : "配置本群大模型"}</Card.Title>
-                                <Card.Description>{isPrivate ? "配置只应用于你与机器人的私聊" : "配置只应用于发起链接的群聊"}</Card.Description>
+                                <Card.Title className="text-xl">{isPrivate ? t("配置个人私聊大模型") : t("配置本群大模型")}</Card.Title>
+                                <Card.Description>{isPrivate ? t("配置只应用于你与机器人的私聊") : t("配置只应用于发起链接的群聊")}</Card.Description>
                             </div>
                         </div>
                         <Chip size="sm" variant="soft" color={remaining === "0:00" ? "danger" : "warning"}>
-                            链接剩余 {remaining}
+                            {t("链接剩余")} {remaining}
                         </Chip>
                     </Card.Header>
 
                     <Card.Content className="p-6 sm:p-8">
                         <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
                             <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.06] p-4 dark:bg-sky-400/[0.07]">
-                                <div className="font-bold text-zinc-950 dark:text-white">第一次配置？先认识这三个值</div>
+                                <div className="font-bold text-zinc-950 dark:text-white">{t("第一次配置？先认识这三个值")}</div>
                                 <div className="mt-3 grid gap-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300 sm:grid-cols-3">
                                     <div>
                                         <span className="font-bold text-sky-700 dark:text-sky-300">Base URL</span>
-                                        <p>大模型服务的“服务器地址”，告诉机器人把请求发到哪里。</p>
+                                        <p>{t("大模型服务的“服务器地址”，告诉机器人把请求发到哪里。")}</p>
                                     </div>
                                     <div>
                                         <span className="font-bold text-sky-700 dark:text-sky-300">API Key</span>
-                                        <p>调用服务的专用密钥，作用类似密码，用来识别账号并计算用量。</p>
+                                        <p>{t("调用服务的专用密钥，作用类似密码，用来识别账号并计算用量。")}</p>
                                     </div>
                                     <div>
-                                        <span className="font-bold text-sky-700 dark:text-sky-300">模型名称</span>
-                                        <p>要使用的具体模型 ID，决定机器人实际调用哪个模型。</p>
+                                        <span className="font-bold text-sky-700 dark:text-sky-300">{t("模型名称")}</span>
+                                        <p>{t("要使用的具体模型 ID，决定机器人实际调用哪个模型。")}</p>
                                     </div>
                                 </div>
                             </div>
@@ -576,17 +578,17 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                 onChange={(value) => handleFormatChange(String(value ?? ""))}
                                 variant="secondary"
                             >
-                                <Label>API 类型</Label>
+                                <Label>{t("API 类型")}</Label>
                                 <Select.Trigger>
                                     <Select.Value/>
                                     <Select.Indicator/>
                                 </Select.Trigger>
-                                <Description>{activeFormat.description}</Description>
+                                <Description>{t(activeFormat.description)}</Description>
                                 <Select.Popover>
                                     <ListBox>
                                         {API_FORMATS.map((option) => (
-                                            <ListBox.Item key={option.key} id={option.key} textValue={option.label}>
-                                                {option.label}
+                                            <ListBox.Item key={option.key} id={option.key} textValue={t(option.label)}>
+                                                {t(option.label)}
                                             </ListBox.Item>
                                         ))}
                                     </ListBox>
@@ -594,16 +596,16 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                             </Select>
 
                             <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-4 text-sm leading-6 text-zinc-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300">
-                                <div className="font-bold text-zinc-900 dark:text-white">当前选择：{activeFormat.label}</div>
-                                <p className="mt-1">{activeFormat.setupHint}</p>
+                                <div className="font-bold text-zinc-900 dark:text-white">{t("当前选择：")}{t(activeFormat.label)}</div>
+                                <p className="mt-1">{t(activeFormat.setupHint)}</p>
                                 <div className="mt-3 grid gap-2">
                                     <div>
-                                        <span className="font-medium text-zinc-800 dark:text-zinc-100">地址示例：</span>{" "}
+                                        <span className="font-medium text-zinc-800 dark:text-zinc-100">{t("地址示例：")}</span>{" "}
                                         <code className="break-all rounded bg-zinc-200/70 px-1.5 py-0.5 font-mono text-xs text-primary dark:bg-white/10">{activeFormat.defaultBaseUrl}</code>
                                     </div>
                                     <div>
-                                        <span className="font-medium text-zinc-800 dark:text-zinc-100">模型示例：</span>{" "}
-                                        {activeFormat.modelExample}
+                                        <span className="font-medium text-zinc-800 dark:text-zinc-100">{t("模型示例：")}</span>{" "}
+                                        {t(activeFormat.modelExample)}
                                     </div>
                                 </div>
                             </div>
@@ -624,9 +626,9 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                     }}
                                 />
                                 <Description>
-                                    从服务商 API 文档复制基础地址，通常以 /v1 结尾；不要填写控制台网页地址，也不要加 /chat/completions。仅允许 HTTPS。
+                                    {t("从服务商 API 文档复制基础地址，通常以 /v1 结尾；不要填写控制台网页地址，也不要加 /chat/completions。仅允许 HTTPS。")}
                                 </Description>
-                                {baseUrlError && <FieldError>{baseUrlError}</FieldError>}
+                                {baseUrlError && <FieldError>{t(baseUrlError)}</FieldError>}
                             </TextField>
 
                             <TextField isRequired data-sentry-block>
@@ -651,16 +653,16 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                         type="button"
                                         className="absolute inset-y-0 right-2 my-auto h-8 rounded-lg px-2 text-xs font-bold text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white"
                                         onClick={() => setShowApiKey((value) => !value)}
-                                        aria-label={showApiKey ? "隐藏 API Key" : "显示 API Key"}
+                                        aria-label={showApiKey ? t("隐藏 API Key") : t("显示 API Key")}
                                     >
-                                        {showApiKey ? "隐藏" : "显示"}
+                                        {showApiKey ? t("隐藏") : t("显示")}
                                     </button>
                                 </div>
-                                <Description>{activeFormat.apiKeyDescription} 密钥只在当前页面内存中短暂存在，加密后才会发送。</Description>
+                                <Description>{t(activeFormat.apiKeyDescription)} {t("密钥只在当前页面内存中短暂存在，加密后才会发送。")}</Description>
                             </TextField>
 
                             <TextField isRequired>
-                                <Label>模型名称</Label>
+                                <Label>{t("模型名称")}</Label>
                                 <Input
                                     fullWidth
                                     variant="secondary"
@@ -674,15 +676,15 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                     }}
                                 />
                                 <Description>
-                                    填写服务商控制台或模型列表中的完整模型 ID，区分字母、数字、横线和 /；不要填写“GPT”“Claude”等简称。
+                                    {t("填写服务商控制台或模型列表中的完整模型 ID，区分字母、数字、横线和 /；不要填写“GPT”“Claude”等简称。")}
                                 </Description>
                             </TextField>
 
                             {!isPrivate && <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
                                 <div className="flex items-center justify-between gap-5">
                                     <div>
-                                        <div className="font-medium text-zinc-900 dark:text-white">自定义主动发言概率</div>
-                                        <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">关闭时跟随 Bot 的全局配置</div>
+                                        <div className="font-medium text-zinc-900 dark:text-white">{t("自定义主动发言概率")}</div>
+                                        <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("关闭时跟随 Bot 的全局配置")}</div>
                                     </div>
                                     <Switch
                                         isSelected={customReplyProbability}
@@ -690,7 +692,7 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                             setCustomReplyProbability(selected);
                                             if (!selected) setReplyProbabilityError(undefined);
                                         }}
-                                        aria-label="自定义主动发言概率"
+                                        aria-label={t("自定义主动发言概率")}
                                     >
                                         <Switch.Content>
                                             <Switch.Control><Switch.Thumb/></Switch.Control>
@@ -700,7 +702,7 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
 
                                 {customReplyProbability && (
                                     <TextField className="mt-4" isRequired isInvalid={Boolean(replyProbabilityError)}>
-                                        <Label>概率（0～0.1）</Label>
+                                        <Label>{t("概率（0～0.1）")}</Label>
                                         <Input
                                             fullWidth
                                             variant="secondary"
@@ -715,16 +717,16 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                                 if (replyProbabilityError) setReplyProbabilityError(undefined);
                                             }}
                                         />
-                                        <Description>0 表示关闭；0.01 约为 1%，用户可设置的上限为 0.1（10%）</Description>
-                                        {replyProbabilityError && <FieldError>{replyProbabilityError}</FieldError>}
+                                        <Description>{t("0 表示关闭；0.01 约为 1%，用户可设置的上限为 0.1（10%）")}</Description>
+                                        {replyProbabilityError && <FieldError>{t(replyProbabilityError)}</FieldError>}
                                     </TextField>
                                 )}
                             </div>}
 
                             <div className="flex items-center justify-between gap-5 rounded-xl border border-zinc-200/80 bg-zinc-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
                                 <div>
-                                    <div className="font-medium text-zinc-900 dark:text-white">启用图片理解</div>
-                                    <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">模型文档明确写有视觉、多模态或图片输入能力时才开启；不确定可以先关闭</div>
+                                    <div className="font-medium text-zinc-900 dark:text-white">{t("启用图片理解")}</div>
+                                    <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("模型文档明确写有视觉、多模态或图片输入能力时才开启；不确定可以先关闭")}</div>
                                 </div>
                                 <Switch
                                     isSelected={multimodal}
@@ -732,7 +734,7 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                         setMultimodal(selected);
                                         resetConnectionTest();
                                     }}
-                                    aria-label="启用图片理解"
+                                    aria-label={t("启用图片理解")}
                                 >
                                     <Switch.Content>
                                         <Switch.Control><Switch.Thumb/></Switch.Control>
@@ -746,10 +748,10 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                     className={`${connectionTestState === "browser_blocked" ? alertToneClass.warning : alertToneClass.danger} border-l-[3px]`}
                                 >
                                     <Alert.Content>
-                                        <Alert.Title>{errorMessage}</Alert.Title>
+                                        <Alert.Title>{t.feedback(errorMessage)}</Alert.Title>
                                         {connectionTestState === "browser_blocked" && (
                                             <Alert.Description>
-                                                为保持端到端加密，Mayumi 不会把明文 Key 交给自己的服务器代测。确认填写无误时，可使用下方兜底提交，之后由 Bot 最终验证。
+                                                {t("为保持端到端加密，Mayumi 不会把明文 Key 交给自己的服务器代测。确认填写无误时，可使用下方兜底提交，之后由 Bot 最终验证。")}
                                             </Alert.Description>
                                         )}
                                     </Alert.Content>
@@ -765,16 +767,16 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                             >
                                 {isBusy ? <Spinner color="current" size="sm"/> : <ShieldIcon className="h-5 w-5"/>}
                                 {pageState === "testing"
-                                    ? "正在测试模型连接…"
+                                    ? t("正在测试模型连接…")
                                     : pageState === "submitting"
-                                        ? "正在本地加密并提交…"
+                                        ? t("正在本地加密并提交…")
                                         : connectionTestState === "passed"
-                                            ? "重新加密并生成配置码"
-                                            : "测试连接并生成配置码"}
+                                            ? t("重新加密并生成配置码")
+                                            : t("测试连接并生成配置码")}
                             </Button>
 
                             <p className="-mt-3 text-center text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                                网页会从当前浏览器向模型服务发起一次最小请求；Mayumi 中转服务器不会接触明文 API Key。
+                                {t("网页会从当前浏览器向模型服务发起一次最小请求；Mayumi 中转服务器不会接触明文 API Key。")}
                             </p>
 
                             {connectionTestState === "browser_blocked" && (
@@ -786,7 +788,7 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                                     isDisabled={isBusy || remaining === "0:00"}
                                     onPress={() => void handleSubmitWithoutBrowserTest()}
                                 >
-                                    浏览器无法验证，仍然加密生成配置码
+                                    {t("浏览器无法验证，仍然加密生成配置码")}
                                 </Button>
                             )}
                         </form>
@@ -798,37 +800,37 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
                         <Card.Content className="flex flex-col gap-4 p-5">
                             <div className="flex items-center gap-2 font-bold text-zinc-900 dark:text-white">
                                 <ShieldIcon className="h-5 w-5 text-emerald-500"/>
-                                密钥如何被保护
+                                {t("密钥如何被保护")}
                             </div>
                             <div className="space-y-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                                <p>浏览器先使用随机 AES-256-GCM 密钥加密配置，再用机器人专属 RSA 公钥封装该密钥。</p>
-                                <p>中转服务器不持有机器人私钥，无法解开你的 API Key。</p>
+                                <p>{t("浏览器先使用随机 AES-256-GCM 密钥加密配置，再用机器人专属 RSA 公钥封装该密钥。")}</p>
+                                <p>{t("中转服务器不持有机器人私钥，无法解开你的 API Key。")}</p>
                             </div>
                         </Card.Content>
                     </Card>
 
                     <Alert status="warning" className={`${alertToneClass.warning} border-l-[3px]`}>
                         <Alert.Content>
-                            <Alert.Title>请确认域名与 HTTPS</Alert.Title>
-                            <Alert.Description>不要从陌生人转发的页面填写密钥。该链接提交一次后即失效。</Alert.Description>
+                            <Alert.Title>{t("请确认域名与 HTTPS")}</Alert.Title>
+                            <Alert.Description>{t("不要从陌生人转发的页面填写密钥。该链接提交一次后即失效。")}</Alert.Description>
                         </Alert.Content>
                     </Alert>
 
                     <Card variant="secondary" className="border border-zinc-200/80 bg-white/75 backdrop-blur dark:border-white/10 dark:bg-white/[0.04]">
                         <Card.Content className="p-5">
-                            <div className="font-bold text-zinc-900 dark:text-white">去哪里找配置？</div>
+                            <div className="font-bold text-zinc-900 dark:text-white">{t("去哪里找配置？")}</div>
                             <ol className="mt-3 space-y-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                                <li><span className="font-bold text-primary">1.</span> 登录你购买或领取模型额度的服务商控制台。</li>
-                                <li><span className="font-bold text-primary">2.</span> 在“API Key / 密钥管理”中创建并复制密钥。</li>
-                                <li><span className="font-bold text-primary">3.</span> 在“API 文档 / 接口文档”中查找 Base URL。</li>
-                                <li><span className="font-bold text-primary">4.</span> 在“模型列表”中复制模型 ID，并确认是否支持图片。</li>
+                                <li><span className="font-bold text-primary">1.</span> {t("登录你购买或领取模型额度的服务商控制台。")}</li>
+                                <li><span className="font-bold text-primary">2.</span> {t("在“API Key / 密钥管理”中创建并复制密钥。")}</li>
+                                <li><span className="font-bold text-primary">3.</span> {t("在“API 文档 / 接口文档”中查找 Base URL。")}</li>
+                                <li><span className="font-bold text-primary">4.</span> {t("在“模型列表”中复制模型 ID，并确认是否支持图片。")}</li>
                             </ol>
-                            <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">三个值应来自同一家服务商；网页会员通常不等于 API 额度。</p>
+                            <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{t("三个值应来自同一家服务商；网页会员通常不等于 API 额度。")}</p>
                         </Card.Content>
                     </Card>
 
                     <div className="px-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                        为避免意外调用其他密钥，{isPrivate ? "个人私聊" : "本群"}配置不会回退到机器人全局 API。
+                        {t("为避免意外调用其他密钥，")}{isPrivate ? t("个人私聊") : t("本群")}{t("配置不会回退到机器人全局 API。")}
                     </div>
                 </div>
             </div>
@@ -837,6 +839,7 @@ export function GroupModelConfigForm({ticketId}: {ticketId: string}) {
 }
 
 function ConfigShell({children}: {children: React.ReactNode}) {
+    const t = useTranslations();
     return (
         <div className="relative min-h-screen overflow-hidden">
             <header className="fixed inset-x-0 top-0 z-50 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/70 dark:border-white/[0.08] dark:bg-black/85 dark:supports-[backdrop-filter]:bg-black/70">
@@ -845,9 +848,9 @@ function ConfigShell({children}: {children: React.ReactNode}) {
                         <Logo className="h-8 w-8"/>
                         <span className="text-xl font-black text-zinc-950 dark:text-white">Mayumi</span>
                         <div className="hidden h-5 w-px bg-zinc-300 dark:bg-white/20 sm:block"/>
-                        <span className="hidden text-sm font-bold text-zinc-500 dark:text-zinc-400 sm:block">模型 API 安全配置</span>
+                        <span className="hidden text-sm font-bold text-zinc-500 dark:text-zinc-400 sm:block">{t("模型 API 安全配置")}</span>
                     </div>
-                    <ThemeSwitch/>
+                    <div className="flex items-center gap-2"><LanguageSwitch/><ThemeSwitch/></div>
                 </div>
             </header>
 

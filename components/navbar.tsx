@@ -7,6 +7,7 @@ import {useState} from "react";
 
 import {GithubIcon, Logo} from "@/components/icons";
 import {ThemeSwitch} from "@/components/theme-switch";
+import {LanguageSwitch, useTranslations} from "@/components/language";
 import {UserStatus} from "@/components/navbar_common";
 import {NavigationFeedback} from "@/components/navigation-feedback";
 import {siteConfig} from "@/config/site";
@@ -28,39 +29,46 @@ const NavBrand = ({onClick}: { onClick?: React.MouseEventHandler<HTMLAnchorEleme
     </NextLink>
 );
 
-const DesktopNavLink = ({item, active, onClick}: { item: NavItem; active: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement> }) => (
-    <NextLink
-        className={clsx(
-            "relative rounded-md px-3 py-2 text-sm font-bold transition-[color,background-color,transform] duration-150 motion-safe:active:scale-[0.98]",
-            active
-                ? "bg-primary/15 text-primary"
-                : "text-zinc-800 hover:bg-zinc-900/[0.06] hover:text-zinc-950 dark:text-zinc-100 dark:hover:bg-white/[0.06] dark:hover:text-white"
-        )}
-        href={item.href}
-        aria-current={active ? "page" : undefined}
-        onClick={onClick}
-    >
-        {item.label}
-        <NavigationFeedback/>
-    </NextLink>
-);
+const DesktopNavLink = ({item, active, onClick}: { item: NavItem; active: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement> }) => {
+    const t = useTranslations();
+    return (
+        <NextLink
+            className={clsx(
+                "relative rounded-md px-3 py-2 text-sm font-bold transition-[color,background-color,transform] duration-150 motion-safe:active:scale-[0.98]",
+                active
+                    ? "bg-primary/15 text-primary"
+                    : "text-zinc-800 hover:bg-zinc-900/[0.06] hover:text-zinc-950 dark:text-zinc-100 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            )}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            onClick={onClick}
+        >
+            {t(item.label)}
+            <NavigationFeedback/>
+        </NextLink>
+    );
+};
 
-const MobileMenuButton = ({open, onClick}: { open: boolean; onClick: () => void }) => (
-    <button
-        type="button"
-        aria-label={open ? "Close menu" : "Open menu"}
-        aria-expanded={open}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-800 transition-all duration-150 hover:bg-zinc-900/[0.06] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 dark:text-zinc-100 dark:hover:bg-white/[0.06] lg:hidden"
-        onClick={onClick}
-    >
-        <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-        <span className="flex flex-col gap-1.5">
-            <span className={clsx("block h-0.5 w-5 rounded bg-current transition-transform", open && "translate-y-2 rotate-45")}/>
-            <span className={clsx("block h-0.5 w-5 rounded bg-current transition-opacity", open && "opacity-0")}/>
-            <span className={clsx("block h-0.5 w-5 rounded bg-current transition-transform", open && "-translate-y-2 -rotate-45")}/>
-        </span>
-    </button>
-);
+const MobileMenuButton = ({open, onClick}: { open: boolean; onClick: () => void }) => {
+    const t = useTranslations();
+    const label = open ? t("关闭菜单") : t("打开菜单");
+    return (
+        <button
+            type="button"
+            aria-label={label}
+            aria-expanded={open}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-800 transition-all duration-150 hover:bg-zinc-900/[0.06] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 dark:text-zinc-100 dark:hover:bg-white/[0.06] xl:hidden"
+            onClick={onClick}
+        >
+            <span className="sr-only">{label}</span>
+            <span className="flex flex-col gap-1.5">
+                <span className={clsx("block h-0.5 w-5 rounded bg-current transition-transform", open && "translate-y-2 rotate-45")}/>
+                <span className={clsx("block h-0.5 w-5 rounded bg-current transition-opacity", open && "opacity-0")}/>
+                <span className={clsx("block h-0.5 w-5 rounded bg-current transition-transform", open && "-translate-y-2 -rotate-45")}/>
+            </span>
+        </button>
+    );
+};
 
 const MobileMenu = ({
     open,
@@ -75,10 +83,11 @@ const MobileMenu = ({
     onClick: () => void;
     children?: React.ReactNode;
 }) => {
+    const t = useTranslations();
     if (!open) return null;
 
     return (
-        <div className="menu-reveal max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-zinc-200/80 bg-white/95 px-4 py-4 shadow-2xl dark:border-white/[0.08] dark:bg-black/95 lg:hidden">
+        <div className="menu-reveal max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-zinc-200/80 bg-white/95 px-4 py-4 shadow-2xl dark:border-white/[0.08] dark:bg-black/95 xl:hidden">
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
                 {children}
                 {items.map((item) => {
@@ -93,7 +102,7 @@ const MobileMenu = ({
                             href={item.href}
                             onClick={onClick}
                         >
-                            {item.label}
+                            {t(item.label)}
                         </NextLink>
                     );
                 })}
@@ -114,8 +123,8 @@ export const Navbar = () => {
                 <div className="flex min-w-0 items-center gap-4">
                     <MobileMenuButton open={isMenuOpen} onClick={() => setIsMenuOpen((value) => !value)}/>
                     <NavBrand onClick={handleNavClick}/>
-                    <div className="hidden h-6 w-px bg-zinc-300 dark:bg-white/20 lg:block"/>
-                    <div className="hidden items-center gap-1 lg:flex">
+                    <div className="hidden h-6 w-px bg-zinc-300 dark:bg-white/20 xl:block"/>
+                    <div className="hidden items-center gap-1 xl:flex">
                         {siteConfig.navItems.map((item) => (
                             <DesktopNavLink
                                 key={item.href}
@@ -136,7 +145,8 @@ export const Navbar = () => {
                     >
                         <GithubIcon size={22}/>
                     </a>
-                    <ThemeSwitch/>
+                    <LanguageSwitch/>
+                    <div className="hidden sm:flex"><ThemeSwitch/></div>
                     <UserStatus/>
                 </div>
             </div>
@@ -145,12 +155,15 @@ export const Navbar = () => {
                 items={siteConfig.navItems}
                 pathname={pathname}
                 onClick={handleNavClick}
-            />
+            >
+                <div className="mb-2 flex sm:hidden"><ThemeSwitch/></div>
+            </MobileMenu>
         </nav>
     );
 };
 
 export const TournamentNavbar = ({tournament_name}: { tournament_name: string }) => {
+    const t = useTranslations();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const pathname = usePathname();
     const tournamentHrefStart = `/tournaments/${tournament_name}`;
@@ -170,7 +183,7 @@ export const TournamentNavbar = ({tournament_name}: { tournament_name: string })
                 <div className="flex min-w-0 items-center gap-4">
                     <MobileMenuButton open={isMenuOpen} onClick={() => setIsMenuOpen((value) => !value)}/>
                     <NavBrand onClick={handleNavClick}/>
-                    <div className="hidden items-center gap-1 lg:flex">
+                    <div className="hidden items-center gap-1 xl:flex">
                         {items.map((item) => (
                             <DesktopNavLink
                                 key={item.href}
@@ -191,17 +204,19 @@ export const TournamentNavbar = ({tournament_name}: { tournament_name: string })
                     >
                         <GithubIcon size={22}/>
                     </a>
-                    <ThemeSwitch/>
+                    <LanguageSwitch/>
+                    <div className="hidden sm:flex"><ThemeSwitch/></div>
                     <UserStatus/>
                 </div>
             </div>
             <MobileMenu open={isMenuOpen} items={items} pathname={pathname} onClick={handleNavClick}>
+                <div className="mb-2 flex sm:hidden"><ThemeSwitch/></div>
                 <NextLink
                     className="rounded-lg px-3 py-2 text-base font-bold text-primary hover:bg-primary/10"
                     href="/"
                     onClick={handleNavClick}
                 >
-                    返回首页
+                    {t("返回首页")}
                 </NextLink>
                 <div className="my-2 h-px bg-white/[0.08]"/>
                 <div className="px-3 pb-1 text-xs font-bold uppercase tracking-widest text-zinc-500">

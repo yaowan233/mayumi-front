@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import {Card} from "@heroui/react";
 import {useTournamentResource} from "@/lib/use_browser_resource";
@@ -12,6 +13,7 @@ const RuleBookIcon = () => (
 );
 
 export default function TournamentRulesPage() {
+    const t = useTranslations();
     const {data: info, error, isLoading} = useTournamentResource<{data: string}>("/api/tournament_rule");
     if (error) return <TournamentLoadError error={error.message}/>;
     if (isLoading) return <RulesSkeleton/>;
@@ -26,10 +28,10 @@ export default function TournamentRulesPage() {
                 </div>
                 <div className="flex flex-col">
                     <h1 className="text-3xl font-black text-foreground tracking-tight">
-                        赛事规则
+                        {t("赛事规则")}
                     </h1>
                     <p className="text-default-500 text-sm">
-                        请参赛前仔细阅读规则
+                        {t("请参赛前仔细阅读规则")}
                     </p>
                 </div>
             </div>
@@ -46,7 +48,7 @@ export default function TournamentRulesPage() {
                             <div className="text-6xl opacity-20">
                                 <RuleBookIcon />
                             </div>
-                            <p>暂无比赛规则 (No rules available yet)</p>
+                            <p>{t("暂无比赛规则 (No rules available yet)")}</p>
                         </div>
                     )}
                 </Card.Content>

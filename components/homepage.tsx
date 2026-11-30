@@ -1,4 +1,6 @@
-﻿"use client"
+"use client";
+
+import {useTranslations} from "@/components/language";
 import {TournamentTime} from "@/components/tournament_time";
 
 import {useCallback, useContext, useEffect, useRef, useState} from "react";
@@ -92,17 +94,21 @@ const statusLabelMap: Record<string, string> = {
     hidden: "已隐藏",
 };
 
-const SectionEmpty = ({ text }: { text: string }) => (
-    <div className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/60 px-4 py-3 text-sm font-medium text-zinc-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-500">
-        <svg className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <circle cx="10" cy="10" r="8" />
-            <path d="M10 6v4M10 14h.01" strokeLinecap="round" />
-        </svg>
-        {text}
-    </div>
-);
+const SectionEmpty = ({ text }: { text: string }) => {
+    const t = useTranslations();
+    return (
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/60 px-4 py-3 text-sm font-medium text-zinc-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-500">
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="10" cy="10" r="8" />
+                <path d="M10 6v4M10 14h.01" strokeLinecap="round" />
+            </svg>
+            {t(text)}
+        </div>
+    );
+};
 
 const RegistrationCountdown = ({ deadline, now }: { deadline: string; now: number }) => {
+    const t = useTranslations();
     const remaining = calcRemaining(deadline, now);
 
     if (remaining === null) return null;
@@ -113,7 +119,7 @@ const RegistrationCountdown = ({ deadline, now }: { deadline: string; now: numbe
                     <circle cx="12" cy="12" r="10" />
                     <path d="M12 6v6l4 2" />
                 </svg>
-                报名已截止
+                {t("报名已截止")}
             </div>
         );
     }
@@ -138,7 +144,7 @@ const RegistrationCountdown = ({ deadline, now }: { deadline: string; now: numbe
                     <circle cx="12" cy="12" r="10" />
                     <path d="M12 6v6l4 2" />
                 </svg>
-                {isUrgent ? "报名即将截止" : "距报名截止还有"}
+                {isUrgent ? t("报名即将截止") : t("距报名截止还有")}
             </div>
             <div className="grid w-full min-w-0 grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-1.5">
                 {units.map((u, i) => (
@@ -150,7 +156,7 @@ const RegistrationCountdown = ({ deadline, now }: { deadline: string; now: numbe
                         }`}>
                             {String(u.value).padStart(2, "0")}
                         </span>
-                        <span className="shrink-0 text-xs font-bold text-zinc-500 dark:text-zinc-400">{u.label}</span>
+                        <span className="shrink-0 text-xs font-bold text-zinc-500 dark:text-zinc-400">{t(u.label)}</span>
                         {i < units.length - 1 && <span className="hidden text-zinc-300 dark:text-white/20 sm:inline">:</span>}
                     </span>
                 ))}
@@ -189,6 +195,7 @@ const RankLimitCard = ({
     userRank: number;
     mode: string;
 }) => {
+    const t = useTranslations();
     if (!rankMin && !rankMax) return null;
 
     const hasMin = !!rankMin;
@@ -221,13 +228,13 @@ const RankLimitCard = ({
                         </svg>
                     </div>
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">排名限制</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{t("排名限制")}</span>
                         <div className="flex flex-wrap items-baseline gap-x-1.5 whitespace-nowrap font-mono text-lg font-black tabular-nums text-zinc-900 dark:text-white">
                             {hasMin && <span>{formatRank(rankMin!)}</span>}
                             {hasMin && hasMax && <span className="text-sm font-bold text-zinc-400">—</span>}
                             {hasMax && <span>{formatRank(rankMax!)}</span>}
                             {hasMin !== hasMax && (
-                                <span className="font-sans text-sm font-bold text-zinc-400">{hasMin ? "及以下" : "及以上"}</span>
+                                <span className="font-sans text-sm font-bold text-zinc-400">{hasMin ? t("及以下") : t("及以上")}</span>
                             )}
                             {modeIcon && <i className={`${modeIconClass} text-sm text-zinc-400 dark:text-zinc-500`} />}
                         </div>
@@ -248,7 +255,7 @@ const RankLimitCard = ({
                                 <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                             </svg>
                         )}
-                        您当前 {formatRank(userRank)}
+                        {t("您当前")} {formatRank(userRank)}
                     </div>
                 )}
             </div>
@@ -270,8 +277,8 @@ const RankLimitCard = ({
                         />
                     </div>
                     <div className="mt-1.5 flex justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
-                        <span>排名更高</span>
-                        <span>排名更低</span>
+                        <span>{t("排名更高")}</span>
+                        <span>{t("排名更低")}</span>
                     </div>
                 </div>
             )}
@@ -281,6 +288,7 @@ const RankLimitCard = ({
 
 
 export const HomePage = ({tournament_info, initialNow}: { tournament_info: TournamentInfo; initialNow?: number }) => {
+    const t = useTranslations();
     const now = useCurrentTime(initialNow);
     const registrationState = getRegistrationState(tournament_info, now);
     const hasRegistrationStarted = registrationState !== "upcoming";
@@ -378,7 +386,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
             setErrMsg(await res.text());
         } else {
             onClose();
-            alert('报名成功');
+            alert(t("报名成功"));
         }
     };
 
@@ -404,8 +412,8 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
     const registrationPendingNotice = (
         <Alert status="default" className={`${alertToneClass.default} rounded-lg border-l-[3px] px-4 py-3`}>
             <Alert.Content>
-                <Alert.Title>报名尚未开始</Alert.Title>
-                <Alert.Description><TournamentTime value={tournament_info.registration_start_time} />（当地时间）开放报名</Alert.Description>
+                <Alert.Title>{t("报名尚未开始")}</Alert.Title>
+                <Alert.Description><TournamentTime value={tournament_info.registration_start_time} />{t("（当地时间）开放报名")}</Alert.Description>
             </Alert.Content>
         </Alert>
     );
@@ -461,10 +469,10 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                             className="text-white font-bold border-none"
                             size="sm"
                         >
-                            {statusLabelMap[tournament_info.status]}
+                            {t(statusLabelMap[tournament_info.status])}
                         </Chip>
                         <span className="font-bold text-sm sm:text-base opacity-90">
-                            当前页面未对外公开，仅管理员与主办方可见。
+                            {t("当前页面未对外公开，仅管理员与主办方可见。")}
                         </span>
                     </div>
 
@@ -476,7 +484,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                             </svg>
                             <div className="flex flex-col gap-1">
                                 <span className="font-bold opacity-80 text-xs uppercase tracking-wider">
-                                    驳回理由
+                                    {t("驳回理由")}
                                 </span>
                                 <span className="font-medium leading-relaxed">
                                     {tournament_info.reject_reason}
@@ -600,7 +608,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                 <Card.Content className="p-0">
                     <section className="px-6 py-6 md:px-8 md:py-7">
                         <div className="flex items-center justify-between gap-3">
-                            <h2 className="font-bold text-lg">Staff 报名</h2>
+                            <h2 className="font-bold text-lg">{t("Staff 报名")}</h2>
                         </div>
                         <div className="mt-4 whitespace-pre-wrap text-zinc-600 leading-relaxed dark:text-zinc-300 text-sm sm:text-base">
                             {tournament_info.staff_registration_info}
@@ -614,17 +622,17 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                             {hasRegistrationEnded ? (
                                 <Alert status="warning" className={`${alertToneClass.warning} rounded-lg border-l-[3px] px-4 py-3`}>
                                     <Alert.Content>
-                                        <Alert.Title>该比赛报名已结束</Alert.Title>
+                                        <Alert.Title>{t("该比赛报名已结束")}</Alert.Title>
                                     </Alert.Content>
                                 </Alert>
                             ) : currentUser?.currentUser ? (
                                 <Button onPress={handleOpenStaffModal} variant="primary" className="font-bold w-full sm:w-auto" size="lg">
-                                    立即报名 Staff
+                                    {t("立即报名 Staff")}
                                 </Button>
                             ) : (
                                 <Alert status="warning" className={`${alertToneClass.warning} rounded-lg border-l-[3px] px-4 py-3`}>
                                     <Alert.Content>
-                                        <Alert.Title>请登录后进行 Staff 报名</Alert.Title>
+                                        <Alert.Title>{t("请登录后进行 Staff 报名")}</Alert.Title>
                                     </Alert.Content>
                                 </Alert>
                             )}
@@ -634,31 +642,31 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                     <Separator className="bg-zinc-200/80 dark:bg-white/[0.06]" />
 
                     <section className="px-6 py-6 md:px-8 md:py-7">
-                        <h2 className="font-bold text-lg">赛程</h2>
+                        <h2 className="font-bold text-lg">{t("赛程")}</h2>
                         {tournament_info.tournament_schedule_info
                             ? <div className="mt-4 whitespace-pre-wrap text-zinc-600 leading-relaxed dark:text-zinc-300 font-mono">
                                 {tournament_info.tournament_schedule_info}
                               </div>
-                            : <SectionEmpty text="暂无赛程信息" />
+                            : <SectionEmpty text={t("暂无赛程信息")} />
                         }
                     </section>
 
                     <Separator className="bg-zinc-200/80 dark:bg-white/[0.06]" />
 
                     <section className="px-6 py-6 md:px-8 md:py-7">
-                        <h2 className="font-bold text-lg">奖金</h2>
+                        <h2 className="font-bold text-lg">{t("奖金")}</h2>
                         {tournament_info.prize_info
                             ? <div className="mt-4 whitespace-pre-wrap text-zinc-600 leading-relaxed dark:text-zinc-300">
                                 {tournament_info.prize_info}
                               </div>
-                            : <SectionEmpty text="暂无奖金信息" />
+                            : <SectionEmpty text={t("暂无奖金信息")} />
                         }
                     </section>
 
                     <Separator className="bg-zinc-200/80 dark:bg-white/[0.06]" />
 
                     <section className="px-6 py-6 md:px-8 md:py-7">
-                        <h2 className="font-bold text-lg">选手报名</h2>
+                        <h2 className="font-bold text-lg">{t("选手报名")}</h2>
 
                         <div className="mt-4 flex flex-col gap-4">
                             {registrationState === "open" && (
@@ -682,7 +690,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
 
                             {tournament_info.qq_group && isRegistered && (
                                 <div className="flex items-center gap-2 rounded-lg border-l-[3px] border-l-emerald-400 bg-emerald-50/80 p-3 text-emerald-800 dark:bg-emerald-400/[0.08] dark:text-emerald-100">
-                                    <span className="text-success font-bold text-sm">QQ群:</span>
+                                    <span className="text-success font-bold text-sm">{t("QQ群:")}</span>
                                     <button
                                         type="button"
                                         className="rounded-lg bg-emerald-500/15 px-2 py-1 text-sm font-bold text-emerald-700 transition-all duration-150 hover:bg-emerald-500/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-emerald-200"
@@ -695,9 +703,9 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                         {tournament_info.qq_group.toString()}
                                     </button>
                                     {qqCopied ? (
-                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300">已复制</span>
+                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300">{t("已复制")}</span>
                                     ) : (
-                                        <span className="text-xs text-success-600">(报名后请务必加群)</span>
+                                        <span className="text-xs text-success-600">{t("(报名后请务必加群)")}</span>
                                     )}
                                 </div>
                             )}
@@ -706,13 +714,13 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                 {!hasRegistrationStarted ? registrationPendingNotice : hasRegistrationEnded ? (
                                     <Alert status="warning" className={`${alertToneClass.warning} rounded-lg border-l-[3px] px-4 py-3`}>
                                         <Alert.Content>
-                                            <Alert.Title>该比赛报名已结束</Alert.Title>
+                                            <Alert.Title>{t("该比赛报名已结束")}</Alert.Title>
                                         </Alert.Content>
                                     </Alert>
                                 ) : !currentUser?.currentUser ? (
                                     <Alert status="warning" className={`${alertToneClass.warning} rounded-lg border-l-[3px] px-4 py-3`}>
                                         <Alert.Content>
-                                            <Alert.Title>请点击右上角登录后进行赛事报名</Alert.Title>
+                                            <Alert.Title>{t("请点击右上角登录后进行赛事报名")}</Alert.Title>
                                         </Alert.Content>
                                     </Alert>
                                 ) : (
@@ -720,8 +728,8 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                         {regNotAvailable ? (
                                             <Alert status="danger" className={`${alertToneClass.danger} rounded-lg border-l-[3px] px-4 py-3`}>
                                                 <Alert.Content>
-                                                    <Alert.Title>您不符合报名条件</Alert.Title>
-                                                    <Alert.Description>{`当前排名 #${userRank} 不在限制范围内`}</Alert.Description>
+                                                    <Alert.Title>{t("您不符合报名条件")}</Alert.Title>
+                                                    <Alert.Description>{t("当前排名 #{0} 不在限制范围内", userRank)}</Alert.Description>
                                                 </Alert.Content>
                                             </Alert>
                                         ) : (
@@ -738,13 +746,13 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                                                     method: 'POST', credentials: 'include'
                                                                 })
                                                                 if (!res.ok) alert(await res.text());
-                                                                else { alert('报名成功'); setMembers(await res.json()) }
+                                                                else { alert(t("报名成功")); setMembers(await res.json()) }
                                                             }}
                                                         >
-                                                            {isRegistered ? "已报名" : "立即报名比赛"}
+                                                            {isRegistered ? t("已报名") : t("立即报名比赛")}
                                                         </Button>
                                                     </Tooltip.Trigger>
-                                                    <Tooltip.Content>排名需符合赛事要求才能报名</Tooltip.Content>
+                                                    <Tooltip.Content>{t("排名需符合赛事要求才能报名")}</Tooltip.Content>
                                                 </Tooltip>
 
                                                 {isRegistered && (
@@ -757,10 +765,10 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                                                 method: 'DELETE', credentials: 'include'
                                                             })
                                                             if (!res.ok) alert(await res.text());
-                                                            else { alert('取消报名成功'); setMembers(await res.json()) }
+                                                            else { alert(t("取消报名成功")); setMembers(await res.json()) }
                                                         }}
                                                     >
-                                                        取消报名
+                                                        {t("取消报名")}
                                                     </Button>
                                                 )}
                                             </div>
@@ -769,7 +777,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                         {isRegistered && (
                                             <Alert status="success" className={`${alertToneClass.success} rounded-lg border-l-[3px] px-4 py-3`}>
                                                 <Alert.Content>
-                                                    <Alert.Title>您已成功报名</Alert.Title>
+                                                    <Alert.Title>{t("您已成功报名")}</Alert.Title>
                                                 </Alert.Content>
                                             </Alert>
                                         )}
@@ -786,8 +794,8 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
             {myTeam && (
                 <Card className="overflow-hidden border border-zinc-200 bg-white shadow-md dark:border-white/[0.10] dark:bg-zinc-900/90 dark:shadow-[0_12px_30px_rgba(0,0,0,0.26)]">
                     <Card.Header className="flex items-center justify-between bg-zinc-50 px-6 py-4 dark:bg-white/[0.04]">
-                        <div className="font-bold text-lg">我的队伍</div>
-                        <Chip size="sm" color="warning" variant="soft">队长</Chip>
+                        <div className="font-bold text-lg">{t("我的队伍")}</div>
+                        <Chip size="sm" color="warning" variant="soft">{t("队长")}</Chip>
                     </Card.Header>
                     <Card.Content className="px-6 py-4 flex flex-col gap-4">
                         {/* 队伍基本信息 */}
@@ -799,11 +807,11 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                             <div className="flex flex-col gap-1 min-w-0">
                                 <span className="font-bold text-lg truncate">{myTeam.name}</span>
                                 <span className="text-sm text-default-400">
-                                    {myTeam.captains.length + myTeam.members.length} 名成员
+                                    {myTeam.captains.length + myTeam.members.length} {t("名成员")}
                                 </span>
                             </div>
                             {myTeam.is_verified ? (
-                                <Chip size="sm" color="success" variant="soft" className="ml-auto shrink-0">已审核锁定</Chip>
+                                <Chip size="sm" color="success" variant="soft" className="ml-auto shrink-0">{t("已审核锁定")}</Chip>
                             ) : (
                                 <Button
                                     className="ml-auto shrink-0"
@@ -815,7 +823,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                         onIconOpen();
                                     }}
                                 >
-                                    编辑队伍信息
+                                    {t("编辑队伍信息")}
                                 </Button>
                             )}
                         </div>
@@ -826,7 +834,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                         <div className="flex flex-col gap-3">
                             {myTeam.captains.length > 0 && (
                                 <div>
-                                    <span className="text-xs font-bold text-warning uppercase mb-2 block">队长</span>
+                                    <span className="text-xs font-bold text-warning uppercase mb-2 block">{t("队长")}</span>
                                     <div className="flex flex-wrap gap-2">
                                         {myTeam.captains.map(uid => {
                                             const p = members.find(m => m.uid === uid);
@@ -849,7 +857,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                             )}
                             {myTeam.members.length > 0 && (
                                 <div>
-                                    <span className="text-xs font-bold text-default-500 uppercase mb-2 block">队员</span>
+                                    <span className="text-xs font-bold text-default-500 uppercase mb-2 block">{t("队员")}</span>
                                     <div className="flex flex-wrap gap-2">
                                         {myTeam.members.map(uid => {
                                             const p = members.find(m => m.uid === uid);
@@ -880,7 +888,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                     <Modal.Container>
                         <Modal.Dialog>
                             <Modal.Header>
-                                <Modal.Heading>编辑队伍信息</Modal.Heading>
+                                <Modal.Heading>{t("编辑队伍信息")}</Modal.Heading>
                             </Modal.Header>
                             <Separator />
                             <Modal.Body className="py-6 flex flex-col gap-4">
@@ -891,27 +899,27 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                     </Avatar>
                                 </div>
                                 <label className="flex flex-col gap-1 text-sm">
-                                    <span className="font-bold text-zinc-700 dark:text-zinc-300">队伍名称</span>
+                                    <span className="font-bold text-zinc-700 dark:text-zinc-300">{t("队伍名称")}</span>
                                     <Input value={teamName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTeamName(e.target.value)} />
                                 </label>
                                 <ImageUploadField
-                                    label="队伍图标"
+                                    label={t("队伍图标")}
                                     value={iconUrl}
                                     onChange={setIconUrl}
                                     purpose="team-icon"
-                                    description="推荐使用正方形图片"
+                                    description={t("推荐使用正方形图片")}
                                 />
                                 {iconErrMsg && (
                                     <Alert status="danger" className={`${alertToneClass.danger} rounded-lg border-l-[3px] px-4 py-3`}>
                                         <Alert.Content>
-                                            <Alert.Title>{iconErrMsg}</Alert.Title>
+                                            <Alert.Title>{t(iconErrMsg)}</Alert.Title>
                                         </Alert.Content>
                                     </Alert>
                                 )}
                             </Modal.Body>
                             <Separator />
                             <Modal.Footer>
-                                <Button variant="danger-soft" onPress={onIconClose}>取消</Button>
+                                <Button variant="danger-soft" onPress={onIconClose}>{t("取消")}</Button>
                                 <Button
                                     variant="primary"
                                     className="font-bold"
@@ -942,7 +950,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                                         : t
                                                 ));
                                                 onIconClose();
-                                                alert('队伍信息更新成功');
+                                                alert(t("队伍信息更新成功"));
                                             }
                                         } catch {
                                             setIconErrMsg('网络请求失败');
@@ -951,7 +959,7 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                         }
                                     }}
                                 >
-                                    保存
+                                    {t("保存")}
                                 </Button>
                             </Modal.Footer>
                         </Modal.Dialog>
@@ -965,22 +973,22 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                     <Modal.Container size="lg" scroll="inside">
                         <Modal.Dialog>
                             <Modal.Header className="flex flex-col gap-1 text-xl">
-                                <Modal.Heading>报名 Staff - {tournament_info.abbreviation}</Modal.Heading>
+                                <Modal.Heading>{t("报名 Staff -")} {tournament_info.abbreviation}</Modal.Heading>
                             </Modal.Header>
                             <Separator />
                             <Modal.Body ref={staffFormRef} className="py-6 flex flex-col gap-6 max-h-[70vh] overflow-y-auto">
                                 <Alert status="default" className={`${alertToneClass.default} rounded-lg border-l-[3px] px-4 py-3`}>
                                     <Alert.Content>
-                                        <Alert.Title>请务必填写真实有效的信息，以便我们与您联系。标有 * 的项目为必填项。</Alert.Title>
+                                        <Alert.Title>{t("请务必填写真实有效的信息，以便我们与您联系。标有 * 的项目为必填项。")}</Alert.Title>
                                     </Alert.Content>
                                 </Alert>
 
                                 <div className="flex flex-col gap-4">
                                     <TextField isRequired validationBehavior="aria" isInvalid={showStaffErrors && Boolean(staffFieldErrors.qqNumber)}
                                         value={formData.qqNumber} onChange={(value) => setFormData({...formData, qqNumber: value})}>
-                                        <Label className="font-bold text-zinc-700 dark:text-zinc-300">QQ号</Label>
-                                        <Input inputMode="numeric" placeholder="请输入您的QQ号码"/>
-                                        <FieldError>{staffFieldErrors.qqNumber}</FieldError>
+                                        <Label className="font-bold text-zinc-700 dark:text-zinc-300">{t("QQ号")}</Label>
+                                        <Input inputMode="numeric" placeholder={t("请输入您的QQ号码")}/>
+                                        <FieldError>{t(staffFieldErrors.qqNumber)}</FieldError>
                                     </TextField>
 
                                     <div className="flex flex-col gap-2">
@@ -992,34 +1000,34 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                             value={formData.isFirstTimeStaff === undefined ? null : formData.isFirstTimeStaff ? "yes" : "no"}
                                             onChange={(value: string) => setFormData({...formData, isFirstTimeStaff: value === "yes"})}
                                         >
-                                            <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300">是否第一次担任 Staff？</Label>
+                                            <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300">{t("是否第一次担任 Staff？")}</Label>
                                             <div className="flex flex-wrap gap-6">
                                             <Radio value="yes" className="!mt-0">
                                                 <Radio.Content>
                                                     <Radio.Control><Radio.Indicator /></Radio.Control>
-                                                    <span>是</span>
+                                                    <span>{t("是")}</span>
                                                 </Radio.Content>
                                             </Radio>
                                             <Radio value="no" className="!mt-0">
                                                 <Radio.Content>
                                                     <Radio.Control><Radio.Indicator /></Radio.Control>
-                                                    <span>否</span>
+                                                    <span>{t("否")}</span>
                                                 </Radio.Content>
                                             </Radio>
                                             </div>
-                                            <FieldError>{staffFieldErrors.isFirstTimeStaff}</FieldError>
+                                            <FieldError>{t(staffFieldErrors.isFirstTimeStaff)}</FieldError>
                                         </RadioGroup>
                                     </div>
                                 </div>
                                 <label className="flex flex-col gap-1 text-sm">
-                                    <span className="font-bold text-zinc-700 dark:text-zinc-300">赛事经验 (选填)</span>
-                                    <TextArea rows={3} placeholder="请简述您参与过的比赛及担任的职位..."
+                                    <span className="font-bold text-zinc-700 dark:text-zinc-300">{t("赛事经验 (选填)")}</span>
+                                    <TextArea rows={3} placeholder={t("请简述您参与过的比赛及担任的职位...")}
                                               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, tournamentExperience: e.target.value})} />
                                 </label>
                                 <CheckboxGroup isRequired className="gap-3" value={formData.selectedPositions}
                                     validationBehavior="aria" isInvalid={showStaffErrors && Boolean(staffFieldErrors.selectedPositions)}
                                     onChange={(value: string[]) => setFormData({...formData, selectedPositions: value})}>
-                                    <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300">选择意向职位</Label>
+                                    <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300">{t("选择意向职位")}</Label>
                                     <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                                         {([
                                             [tournament_info.streamer, "直播"],
@@ -1034,21 +1042,21 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                             <Checkbox key={position} value={position} className="!mt-0 min-w-0">
                                                 <Checkbox.Content className="w-full gap-2 py-1">
                                                     <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                                                    <Label className="text-sm font-normal">{position}</Label>
+                                                    <Label className="text-sm font-normal">{t(position)}</Label>
                                                 </Checkbox.Content>
                                             </Checkbox>
                                         ))}
                                     </div>
-                                    <FieldError>{staffFieldErrors.selectedPositions}</FieldError>
+                                    <FieldError>{t(staffFieldErrors.selectedPositions)}</FieldError>
                                 </CheckboxGroup>
                                 <div className="flex flex-col gap-4">
                                      <label className="flex flex-col gap-1 text-sm">
-                                         <span className="font-bold text-zinc-700 dark:text-zinc-300">其他说明 (选填)</span>
-                                         <TextArea rows={2} placeholder="例如：擅长Mania 4K/7K，有作图经验等..."
+                                         <span className="font-bold text-zinc-700 dark:text-zinc-300">{t("其他说明 (选填)")}</span>
+                                         <TextArea rows={2} placeholder={t("例如：擅长Mania 4K/7K，有作图经验等...")}
                                                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, otherDetails: e.target.value})} />
                                      </label>
                                      <label className="flex flex-col gap-1 text-sm">
-                                         <span className="font-bold text-zinc-700 dark:text-zinc-300">补充信息 (选填)</span>
+                                         <span className="font-bold text-zinc-700 dark:text-zinc-300">{t("补充信息 (选填)")}</span>
                                          <TextArea rows={2}
                                                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, additionalComments: e.target.value})} />
                                      </label>
@@ -1056,15 +1064,15 @@ export const HomePage = ({tournament_info, initialNow}: { tournament_info: Tourn
                                 {errMsg && (
                                     <Alert status="danger" className={`${alertToneClass.danger} rounded-lg border-l-[3px] px-4 py-3`}>
                                         <Alert.Content>
-                                            <Alert.Title>{errMsg}</Alert.Title>
+                                            <Alert.Title>{t.feedback(errMsg)}</Alert.Title>
                                         </Alert.Content>
                                     </Alert>
                                 )}
                             </Modal.Body>
                             <Separator />
                             <Modal.Footer>
-                                <Button variant="danger-soft" onPress={onClose}>取消</Button>
-                                <Button variant="primary" onPress={() => handleRegistration(onClose)} className="font-bold">提交报名</Button>
+                                <Button variant="danger-soft" onPress={onClose}>{t("取消")}</Button>
+                                <Button variant="primary" onPress={() => handleRegistration(onClose)} className="font-bold">{t("提交报名")}</Button>
                             </Modal.Footer>
                         </Modal.Dialog>
                     </Modal.Container>

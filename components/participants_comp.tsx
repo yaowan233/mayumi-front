@@ -1,4 +1,5 @@
 "use client"
+import {useTranslations} from "@/components/language";
 
 import {Avatar, Button, Card, Chip, Tabs, TextArea} from "@heroui/react";
 import {TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
@@ -29,6 +30,7 @@ const roleBadges = [
 ];
 
 const RoleBadges = ({player}: { player: any }) => {
+    const t = useTranslations();
     const roles = roleBadges.filter((role) => player[role.key]);
     if (roles.length === 0) return null;
 
@@ -36,7 +38,7 @@ const RoleBadges = ({player}: { player: any }) => {
         <div className="mt-2 flex flex-wrap gap-1.5">
             {roles.map((role) => (
                 <span key={role.key} className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${role.className}`}>
-                    {role.label}
+                    {t(role.label)}
                 </span>
             ))}
         </div>
@@ -46,6 +48,7 @@ const RoleBadges = ({player}: { player: any }) => {
 const getInitials = (name?: string) => (name || "?").trim().slice(0, 2).toUpperCase();
 
 export const ParticipantsComp = ({tournament_players}: { tournament_players: TournamentPlayers }) => {
+    const t = useTranslations();
     const players = useMemo(() => tournament_players.players ?? [], [tournament_players.players]);
     const teams = useMemo(() => tournament_players.groups ?? [], [tournament_players.groups]);
     const [copyState, setCopyState] = useState<"idle" | "copying" | "success" | "error">("idle");
@@ -83,12 +86,12 @@ export const ParticipantsComp = ({tournament_players}: { tournament_players: Tou
                         <Tabs.List aria-label="Participants Options" className="!w-max !min-w-0 justify-start gap-6 !rounded-none !bg-transparent !px-0 !py-0">
                             {teams.length > 0 && (
                                 <Tabs.Tab id="teams" className="!h-12 !w-auto max-w-none shrink-0 !rounded-md !bg-transparent !px-1 text-lg font-bold text-zinc-500 transition-all duration-150 hover:text-zinc-900 active:scale-95 data-[selected=true]:text-primary data-[selected=true]:hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60 dark:hover:text-zinc-100 dark:data-[selected=true]:hover:text-primary">
-                                    {`队伍 (${teams.length})`}
+                                    {t("队伍 ({0})", teams.length)}
                                     <Tabs.Indicator className="!inset-x-0 !top-auto !bottom-0 !h-0.5 !rounded-full !bg-primary" />
                                 </Tabs.Tab>
                             )}
                             <Tabs.Tab id="solo" className="!h-12 !w-auto max-w-none shrink-0 !rounded-md !bg-transparent !px-1 text-lg font-bold text-zinc-500 transition-all duration-150 hover:text-zinc-900 active:scale-95 data-[selected=true]:text-primary data-[selected=true]:hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60 dark:hover:text-zinc-100 dark:data-[selected=true]:hover:text-primary">
-                                报名人员
+                                {t("报名人员")}
                                 <Tabs.Indicator className="!inset-x-0 !top-auto !bottom-0 !h-0.5 !rounded-full !bg-primary" />
                             </Tabs.Tab>
                         </Tabs.List>
@@ -98,14 +101,14 @@ export const ParticipantsComp = ({tournament_players}: { tournament_players: Tou
                             <rect x="8" y="8" width="12" height="12" rx="2"/>
                             <path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/>
                         </svg>
-                        {copyState === "success" ? "已复制名单" : "复制参赛名单"}
+                        {copyState === "success" ? t("已复制名单") : t("复制参赛名单")}
                     </Button>
                 </div>
-                {copyState === "success" && <p role="status" className="sr-only">已复制 {roster.count} 名参赛成员</p>}
+                {copyState === "success" && <p role="status" className="sr-only">{t("已复制")} {roster.count} {t("名参赛成员")}</p>}
                 {copyState === "error" && (
                     <div className="mx-auto mt-3 flex w-full max-w-7xl flex-col gap-2 px-1">
-                        <p role="alert" className="text-sm text-danger">自动复制失败，请重试或选中下方名单手动复制。</p>
-                        <TextArea aria-label="参赛名单（osu! ID、用户名、队伍名）" fullWidth readOnly rows={5} value={roster.text} onFocus={(event) => event.target.select()}/>
+                        <p role="alert" className="text-sm text-danger">{t("自动复制失败，请重试或选中下方名单手动复制。")}</p>
+                        <TextArea aria-label={t("参赛名单（osu! ID、用户名、队伍名）")} fullWidth readOnly rows={5} value={roster.text} onFocus={(event) => event.target.select()}/>
                     </div>
                 )}
                 {teams.length > 0 && (
@@ -126,10 +129,10 @@ export const ParticipantsComp = ({tournament_players}: { tournament_players: Tou
                                 <UserGroupIcon />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-xs uppercase font-bold text-default-500 tracking-wider">总报名人数</span>
+                                <span className="text-xs uppercase font-bold text-default-500 tracking-wider">{t("总报名人数")}</span>
                                 <div className="flex items-baseline gap-2">
                                     <span className="text-2xl font-black text-foreground">{sortedSoloPlayers.length}</span>
-                                    <span className="text-sm text-default-400">人已报名</span>
+                                    <span className="text-sm text-default-400">{t("人已报名")}</span>
                                 </div>
                             </div>
                         </div>
@@ -142,7 +145,7 @@ export const ParticipantsComp = ({tournament_players}: { tournament_players: Tou
 
                         {sortedSoloPlayers.length === 0 && (
                             <div className="text-center py-20 text-default-400 bg-surface/50 rounded-xl border-dashed border-2 border-default-200">
-                                暂无报名选手
+                                {t("暂无报名选手")}
                             </div>
                         )}
                     </div>
@@ -154,6 +157,7 @@ export const ParticipantsComp = ({tournament_players}: { tournament_players: Tou
 
 // --- 子组件：队伍卡片 ---
 const TeamCard = ({team, allPlayers}: {team: any, allPlayers: any[]}) => {
+    const t = useTranslations();
     return (
         <Card variant="transparent" className="group h-full rounded-xl border border-zinc-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.08)] transition-colors duration-200 hover:border-primary/40 hover:bg-zinc-100 dark:border-white/[0.10] dark:bg-zinc-900/90 dark:shadow-[0_10px_30px_rgba(0,0,0,0.28)] dark:hover:bg-zinc-800/90">
             <Card.Header className="flex flex-row items-center gap-3 border-b border-zinc-200 px-3 py-3 dark:border-white/[0.08]">
@@ -167,7 +171,7 @@ const TeamCard = ({team, allPlayers}: {team: any, allPlayers: any[]}) => {
                 <div className="flex flex-col flex-grow min-w-0">
                     <p className="truncate text-base font-black text-zinc-900 dark:text-zinc-100" title={team.name}>{team.name}</p>
                     <div className="mt-1 flex gap-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                        <span>{team.captains.length + team.members.length} 名成员</span>
+                        <span>{team.captains.length + team.members.length} {t("名成员")}</span>
                     </div>
                 </div>
             </Card.Header>

@@ -11,6 +11,7 @@ const compiled = ts.transpileModule(source.slice(start, source.indexOf("export i
 }).outputText;
 const IconButton = () => null;
 const stubs = {
+        ...require("./helpers/locale.cjs"),
     React, useState: () => [false, () => {}], getModColor: () => ({hex: "#006FEE"}),
     IconButton, CopyIcon: () => null, DownloadIcon: () => null,
 };
@@ -61,7 +62,7 @@ test("batch download reports pending maps instead of silently exporting an incom
     const body = source.slice(start, source.indexOf("\n    return (", start));
     const js = ts.transpileModule(body, {compilerOptions: {target: ts.ScriptTarget.ES2022}}).outputText;
     const alerts = [];
-    const download = new Function("alert", `${js}\nreturn handleDownloadAll;`)(message => alerts.push(message));
+    const download = new Function("t", "alert", `${js}\nreturn handleDownloadAll;`)(require("./helpers/locale.cjs").t, message => alerts.push(message));
     await download({mod_bracket: [{mod: "RC", maps: [{map_id: 101, metadata_pending: true}]}]}, "osu-direct");
     assert.deepEqual(alerts, ["部分谱面信息待同步，请稍后刷新后再下载图池。"]);
 });
@@ -76,6 +77,7 @@ test("partial mirror failures save successful maps and clearly report missing ma
         async generateAsync() { return new Blob(['pack']); }
     }
     const deps = {
+        t: require("./helpers/locale.cjs").t,
         alert: message => alerts.push(message), JSZip: Zip, tournamentAbbr: 'Cup',
         sanitizeFilename: value => value, delay: async () => {},
         saveAs: (data, name) => saved.push(name),

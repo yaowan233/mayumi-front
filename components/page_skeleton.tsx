@@ -1,3 +1,6 @@
+"use client";
+
+import {useTranslations} from "@/components/language";
 import type {ReactNode} from "react";
 import {Card, Skeleton} from "@heroui/react";
 
@@ -8,8 +11,9 @@ function Block({className = ""}: {className?: string}) {
 }
 
 function LoadingFrame({children, className = "", label = "正在加载页面"}: {children: ReactNode; className?: string; label?: string}) {
+    const t = useTranslations();
     return <div role="status" aria-busy="true" className={`page-skeleton w-full ${className}`}>
-        <span className="sr-only">{label}</span><div aria-hidden="true">{children}</div>
+        <span className="sr-only">{t(label)}</span><div aria-hidden="true">{children}</div>
     </div>;
 }
 
@@ -32,7 +36,8 @@ function ActionBar() {
 }
 
 export function OverviewSkeleton() {
-    return <LoadingFrame className="mx-auto max-w-7xl px-2 pb-10" label="正在加载比赛主页">
+    const t = useTranslations();
+    return <LoadingFrame className="mx-auto max-w-7xl px-2 pb-10" label={t("正在加载比赛主页")}>
         <div className="flex flex-col gap-6">
             <div className={`${panel} overflow-hidden !p-0`}>
                 <Block className="aspect-video w-full !rounded-none md:aspect-[21/9]"/>
@@ -56,16 +61,18 @@ export function OverviewSkeleton() {
 }
 
 export function RulesSkeleton() {
-    return <LoadingFrame className="mx-auto max-w-5xl px-4 py-8" label="正在加载赛事规则">
+    const t = useTranslations();
+    return <LoadingFrame className="mx-auto max-w-5xl px-4 py-8" label={t("正在加载赛事规则")}>
         <div className="mb-6 flex items-center gap-4 px-2"><Block className="size-12 shrink-0"/><div className="space-y-2"><Block className="h-9 w-36"/><Block className="h-4 w-44"/></div></div>
         <div className="space-y-8 px-6 py-8 sm:px-8">{[0, 1, 2].map(i => <section key={i} className="space-y-4"><Block className="h-6 w-36"/><TextLines/></section>)}</div>
     </LoadingFrame>;
 }
 
 export function ParticipantsSkeleton() {
+    const t = useTranslations();
     // Only reserve the shared tab/toolbar until the team/solo roster is known.
     // Team cards and solo registration cards have different, data-dependent heights.
-    return <LoadingFrame className="mx-auto max-w-7xl" label="正在加载参赛成员">
+    return <LoadingFrame className="mx-auto max-w-7xl" label={t("正在加载参赛成员")}>
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-4 border-b border-zinc-200 px-1 dark:border-white/[0.08]">
             <Block className="h-5 w-28"/><Block className="my-2 h-8 w-32"/>
         </div>
@@ -73,7 +80,8 @@ export function ParticipantsSkeleton() {
 }
 
 export function StaffSkeleton() {
-    return <LoadingFrame className="mx-auto max-w-7xl px-4 py-8" label="正在加载工作人员">
+    const t = useTranslations();
+    return <LoadingFrame className="mx-auto max-w-7xl px-4 py-8" label={t("正在加载工作人员")}>
         <div className="mb-14 border-b border-zinc-200 pb-8 dark:border-white/[0.08]"><Block className="mx-auto h-10 w-36 max-w-full"/></div>
         <div className="space-y-12">{[0, 1].map(role => <section key={role} className="space-y-5">
             <div className="flex items-center gap-3 border-b border-zinc-200 pb-3 dark:border-white/[0.08]"><Block className="h-7 w-1.5"/><Block className="h-7 w-32"/><Block className="h-6 w-8"/></div>
@@ -85,9 +93,10 @@ export function StaffSkeleton() {
 }
 
 export function ScheduleSkeleton() {
+    const t = useTranslations();
     // The selected view can be a lobby, match list, or bracket. Reserve its
     // navigation area without assuming a particular content layout.
-    return <LoadingFrame label="正在加载赛程"><div className="flex h-12 items-center justify-center"><Block className="h-8 w-60 max-w-full"/></div></LoadingFrame>;
+    return <LoadingFrame label={t("正在加载赛程")}><div className="flex h-12 items-center justify-center"><Block className="h-8 w-60 max-w-full"/></div></LoadingFrame>;
 }
 
 function TableRows({rows = 5}: {rows?: number}) {
@@ -101,11 +110,13 @@ function TableRows({rows = 5}: {rows?: number}) {
 }
 
 export function LeaderboardSkeleton() {
-    return <LoadingFrame label="正在加载排行榜"><TableRows/></LoadingFrame>;
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载排行榜")}><TableRows/></LoadingFrame>;
 }
 
 export function StatsSkeleton() {
-    return <LoadingFrame label="正在加载统计数据">
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载统计数据")}>
         <div className="flex flex-col gap-6"><RoundTabsSkeleton/>
             <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-4">
                 <section className="space-y-4"><Block className="h-8 w-40"/><TableRows/></section>
@@ -116,7 +127,8 @@ export function StatsSkeleton() {
 }
 
 export function TournamentListSkeleton() {
-    return <LoadingFrame label="正在加载赛事列表">
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载赛事列表")}>
         <section className="mb-16 space-y-6">
             <Block className="h-8 w-44"/>
             <div className={`${panel} grid overflow-hidden !p-0 md:grid-cols-[1.55fr_1fr]`}>
@@ -132,14 +144,16 @@ export function TournamentListSkeleton() {
 }
 
 export function MemberEditorSkeleton() {
-    return <LoadingFrame label="正在加载成员信息"><div className="space-y-6">
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载成员信息")}><div className="space-y-6">
         <RoundTabsSkeleton editing/>
         <div className={`${panel} space-y-8 !p-10 sm:!p-12`}><div className="border-b border-default-100 pb-6 dark:border-white/5"><ActionBar/></div><div className="flex min-h-[100px] flex-wrap gap-4">{[0, 1, 2].map(i => <div key={i} className="flex h-14 items-center gap-3 rounded-xl border border-default-200 px-3 py-1.5 dark:border-white/10"><Block className="size-10 !rounded-full"/><div className="space-y-2"><Block className="h-4 w-20"/><Block className="h-3 w-12"/></div></div>)}</div></div>
     </div></LoadingFrame>;
 }
 
 export function BracketExportSkeleton() {
-    return <LoadingFrame label="正在加载比赛端配置"><div className="space-y-6">
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载比赛端配置")}><div className="space-y-6">
         <ActionBar/>
         <div className={`${panel} divide-y divide-zinc-200 !p-0 dark:divide-white/10`}>
             <div className="space-y-2 p-5"><Block className="h-7 w-32"/><Block className="h-4 w-3/4"/></div>
@@ -150,7 +164,8 @@ export function BracketExportSkeleton() {
 }
 
 export function DrawManagementSkeleton() {
-    return <LoadingFrame label="正在加载对阵管理"><div className="space-y-6"><ActionBar/>
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载对阵管理")}><div className="space-y-6"><ActionBar/>
         <div className={`${panel} space-y-5`}><Block className="h-6 w-32"/><div className="w-60 max-w-full"><Field/></div><TextLines/><div className="flex flex-wrap gap-4"><Block className="h-10 w-60 max-w-full"/><Block className="h-10 w-36"/></div><div className="grid gap-2 md:grid-cols-2">{[0, 1, 2, 3].map(i => <Block key={i} className="h-12"/>)}</div><Block className="h-10 w-32"/></div>
     </div></LoadingFrame>;
 }
@@ -188,11 +203,13 @@ export function ManagementSkeleton({page}: {page: "meta" | "round" | "scheduler"
 }
 
 export function ManagementListSkeleton() {
-    return <LoadingFrame label="正在加载可管理赛事"><div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className={`${panel} space-y-5 !p-6`}><div className="flex justify-between gap-3"><Block className="h-7 w-2/3"/><Block className="h-6 w-16"/></div><div className="flex gap-2"><Block className="h-6 w-16"/><Block className="h-6 w-16"/></div><Block className="h-4 w-28"/></div>)}</div></LoadingFrame>;
+    const t = useTranslations();
+    return <LoadingFrame label={t("正在加载可管理赛事")}><div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className={`${panel} space-y-5 !p-6`}><div className="flex justify-between gap-3"><Block className="h-7 w-2/3"/><Block className="h-6 w-16"/></div><div className="flex gap-2"><Block className="h-6 w-16"/><Block className="h-6 w-16"/></div><Block className="h-4 w-28"/></div>)}</div></LoadingFrame>;
 }
 
 export function DashboardSkeleton() {
-    return <LoadingFrame className="mx-auto max-w-7xl px-4 py-8" label="正在加载管理控制台"><div className="space-y-8"><div className="space-y-2"><Block className="h-9 w-48"/><Block className="h-6 w-64 max-w-full"/></div><div className={panel}><ActionBar/></div><div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className={`${panel} space-y-4 !p-10`}><Block className="size-12"/><Block className="h-7 w-28"/><Block className="h-4 w-full"/></div>)}</div></div></LoadingFrame>;
+    const t = useTranslations();
+    return <LoadingFrame className="mx-auto max-w-7xl px-4 py-8" label={t("正在加载管理控制台")}><div className="space-y-8"><div className="space-y-2"><Block className="h-9 w-48"/><Block className="h-6 w-64 max-w-full"/></div><div className={panel}><ActionBar/></div><div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className={`${panel} space-y-4 !p-10`}><Block className="size-12"/><Block className="h-7 w-28"/><Block className="h-4 w-full"/></div>)}</div></div></LoadingFrame>;
 }
 
 function RoundTabsSkeleton({editing = false}: {editing?: boolean}) {
@@ -202,8 +219,9 @@ function RoundTabsSkeleton({editing = false}: {editing?: boolean}) {
 }
 
 export function MappoolSkeleton() {
+    const t = useTranslations();
     return <div role="status" aria-busy="true" className="page-skeleton w-full">
-        <span className="sr-only">正在加载图池</span>
+        <span className="sr-only">{t("正在加载图池")}</span>
         <div aria-hidden="true">
             <RoundTabsSkeleton/>
             <div className="mx-auto w-full max-w-7xl px-4 py-8">
@@ -234,8 +252,9 @@ export function MappoolSkeleton() {
 }
 
 export function MappoolEditorSkeleton() {
+    const t = useTranslations();
     return <div role="status" aria-busy="true" className="page-skeleton mx-auto w-full max-w-7xl px-4 pb-32 py-8">
-        <span className="sr-only">正在加载图池管理</span>
+        <span className="sr-only">{t("正在加载图池管理")}</span>
         <div aria-hidden="true" className="space-y-8">
             <div className="space-y-3 border-b border-zinc-200 pb-6 dark:border-white/5">
                 <Block className="h-4 w-40"/><Block className="h-9 w-44"/><Block className="h-5 w-full max-w-lg"/>

@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 import {MappoolEditorSkeleton} from "@/components/page_skeleton";
 
 import React, {useContext, useEffect, useState} from "react";
@@ -39,6 +40,7 @@ const TrashIcon = () => (
 );
 
 export default function EditTournamentMapPoolPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const tournament_abbr = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
@@ -110,7 +112,7 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             draftSaved = true;
             setPreviewStages(null);
             if (!shouldPublish) {
-                alert("图池草稿已保存，公开页面尚未更新");
+                alert(t("图池草稿已保存，公开页面尚未更新"));
                 return;
             }
 
@@ -155,7 +157,7 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
                 setErrMsg(await res.text());
             } else {
                 const data = await res.json();
-                alert(`已开始同步 ${data.count} 张图池谱面`);
+                alert(t("已开始同步 {0} 张图池谱面", data.count));
             }
         } catch {
             setErrMsg("同步失败，网络错误");
@@ -204,19 +206,19 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
                 </div>
                 <h1 className="flex items-center gap-3 text-3xl font-black tracking-tight text-foreground">
                     <MapIcon/>
-                    图池管理
+                    {t("图池管理")}
                 </h1>
-                <p className="text-default-500">为每个比赛轮次配置地图池。草稿可在此预览，公开页面只显示已发布版本。</p>
+                <p className="text-default-500">{t("为每个比赛轮次配置地图池。草稿可在此预览，公开页面只显示已发布版本。")}</p>
             </div>
 
             {previewStages && previewStages.length > 0 && (
                 <Card variant="secondary" className="overflow-hidden border border-primary/20 !p-0">
                     <Card.Header className="flex flex-row items-center justify-between border-b border-default-200 px-6 py-4 dark:border-white/10">
                         <div>
-                            <h2 className="text-lg font-bold text-foreground">已保存草稿预览</h2>
-                            <p className="text-sm text-default-500">此区域仅管理人员可见，不代表已经发布。</p>
+                            <h2 className="text-lg font-bold text-foreground">{t("已保存草稿预览")}</h2>
+                            <p className="text-sm text-default-500">{t("此区域仅管理人员可见，不代表已经发布。")}</p>
                         </div>
-                        <Button size="sm" variant="ghost" onPress={() => setPreviewStages(null)}>关闭预览</Button>
+                        <Button size="sm" variant="ghost" onPress={() => setPreviewStages(null)}>{t("关闭预览")}</Button>
                     </Card.Header>
                     <Card.Content className="!p-0">
                         <MappoolsComponents tabs={previewStages}/>
@@ -271,7 +273,7 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
 
                                             <Button onPress={addMap} variant="secondary" className="h-[320px] w-full min-w-[320px] max-w-[420px]">
                                                 <PlusIcon/>
-                                                添加地图
+                                                {t("添加地图")}
                                             </Button>
                                         </div>
                                     </Tabs.Panel>
@@ -282,9 +284,9 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
                 </div>
             ) : (
                 <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-default-200 py-20">
-                    <p className="text-default-500">暂无轮次信息，请先前往“轮次管理”添加。</p>
+                    <p className="text-default-500">{t("暂无轮次信息，请先前往“轮次管理”添加。")}</p>
                     <Button variant="primary" className="mt-4" onPress={() => router.push(`/tournament-management/${tournament_abbr}/round`)}>
-                        去添加轮次
+                        {t("去添加轮次")}
                     </Button>
                 </div>
             )}
@@ -292,23 +294,23 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             <Card variant="secondary" className="border border-default-200 bg-background/90 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/90">
                 <Card.Content className="flex flex-row items-center justify-between px-6 py-4">
                     <div className="text-sm font-medium text-danger animate-pulse">
-                        {errMsg && <span>⚠️ {errMsg}</span>}
+                        {errMsg && <span>⚠️ {t.feedback(errMsg)}</span>}
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-3">
                         <Button size="lg" variant="outline" className="px-6 font-bold" isPending={isPreviewing} onPress={handlePreview}>
-                            {isPreviewing ? "正在加载..." : "预览已保存草稿"}
+                            {isPreviewing ? t("正在加载...") : t("预览已保存草稿")}
                         </Button>
                         <Button size="lg" variant="secondary" className="px-6 font-bold" isPending={isSyncing} onPress={handleSyncTournamentMaps}>
                             {({isPending}) => (
                                 <>
-                                    {isPending ? "正在同步..." : "同步草稿谱面数据"}
+                                    {isPending ? t("正在同步...") : t("同步草稿谱面数据")}
                                 </>
                             )}
                         </Button>
                         <DraftSaveActions
                             pendingAction={pendingAction}
                             canPublish={canPublish}
-                            publishLabel={isApproved ? "保存并发布" : "保存并提交审核"}
+                            publishLabel={isApproved ? t("保存并发布") : t("保存并提交审核")}
                             onSave={() => handleUpdateTournament("save")}
                             onPublish={() => handleUpdateTournament("publish")}
                         />
@@ -327,6 +329,7 @@ function BulkMapImport({tournamentName, stageName, mode, maps, isDisabled, onImp
     isDisabled: boolean;
     onImport: (maps: TournamentMap[]) => void;
 }) {
+    const t = useTranslations();
     const [input, setInput] = useState("");
     const [mod, setMod] = useState("NM");
     const [error, setError] = useState("");
@@ -355,15 +358,15 @@ function BulkMapImport({tournamentName, stageName, mode, maps, isDisabled, onImp
         <Card variant="secondary" className="mb-6 w-full !p-0">
             <Card.Content className="flex flex-col gap-4 !p-4">
                 <div>
-                    <h2 className="font-bold">批量导入谱面 · {stageName}</h2>
-                    <p className="text-sm text-default-500">用空格或换行分隔 Map ID（不是 Set ID）。按输入顺序接续当前 Mod 的最大序号，导入后可逐张修改。</p>
+                    <h2 className="font-bold">{t("批量导入谱面 ·")} {stageName}</h2>
+                    <p className="text-sm text-default-500">{t("用空格或换行分隔 Map ID（不是 Set ID）。按输入顺序接续当前 Mod 的最大序号，导入后可逐张修改。")}</p>
                 </div>
                 <TextField isDisabled={isDisabled} onChange={(value) => {
                     setInput(value);
                     setError("");
                     setMessage("");
                 }} value={input}>
-                    <Label>谱面 ID</Label>
+                    <Label>{t("谱面 ID")}</Label>
                     <TextArea variant="secondary" fullWidth rows={4} placeholder={"1234567 2345678\n3456789"}/>
                 </TextField>
                 <div className="flex flex-wrap items-end gap-3">
@@ -372,23 +375,24 @@ function BulkMapImport({tournamentName, stageName, mode, maps, isDisabled, onImp
                         setError("");
                         setMessage("");
                     }}>
-                        <Label>本批 Mod</Label>
+                        <Label>{t("本批 Mod")}</Label>
                         <Input variant="secondary" fullWidth placeholder="NM"/>
                     </TextField>
                     <Button variant="primary" isDisabled={isDisabled || !input.trim() || !mod.trim()} onPress={handleImport}>
                         <PlusIcon/>
-                        导入到当前轮次
+                        {t("导入到当前轮次")}
                     </Button>
                 </div>
-                <p className="text-xs text-default-500">同一轮次、同一 Mod 下的重复 ID 会自动跳过。</p>
-                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-                {message && <p role="status" className="text-sm text-default-500">{message}</p>}
+                <p className="text-xs text-default-500">{t("同一轮次、同一 Mod 下的重复 ID 会自动跳过。")}</p>
+                {error && <p role="alert" className="text-sm text-danger">{t.feedback(error)}</p>}
+                {message && <p role="status" className="text-sm text-default-500">{t.feedback(message)}</p>}
             </Card.Content>
         </Card>
     );
 }
 
 const MapEditCard = ({map, index, onChange, onDelete}: any) => {
+    const t = useTranslations();
     return (
         <Card className="group w-full max-w-[420px] overflow-hidden rounded-2xl !p-0 !gap-0">
             <Card.Header className="relative z-0 h-32 overflow-hidden rounded-t-2xl p-0">
@@ -402,7 +406,7 @@ const MapEditCard = ({map, index, onChange, onDelete}: any) => {
                     />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center rounded-t-2xl bg-default-100 text-default-400">
-                        请输入 Map ID 加载封面
+                        {t("请输入 Map ID 加载封面")}
                     </div>
                 )}
 
@@ -426,7 +430,7 @@ const MapEditCard = ({map, index, onChange, onDelete}: any) => {
             <Card.Content className="flex flex-col gap-4 p-0">
                 <div className="grid grid-cols-2 gap-3 px-4 pt-4">
                     <TextField name={`map-id-${index}`}>
-                        <Label>Map ID (不是Set ID)</Label>
+                        <Label>{t("Map ID (不是Set ID)")}</Label>
                         <Input
                             variant="secondary"
                             fullWidth
@@ -467,6 +471,7 @@ const MapEditCard = ({map, index, onChange, onDelete}: any) => {
 };
 
 function MapTagsEditor({tags, onChange}: {tags: string[]; onChange: (tags: string[]) => void}) {
+    const t = useTranslations();
     const [draft, setDraft] = useState("");
     const [error, setError] = useState("");
     const values = tags.map(tag => tag.trim()).filter(Boolean);
@@ -485,16 +490,16 @@ function MapTagsEditor({tags, onChange}: {tags: string[]; onChange: (tags: strin
             setError("");
         }}>
             {values.map((tag, index) => (
-                <button key={index} type="button" aria-label={`移除 ${tag}`}
+                <button key={index} type="button" aria-label={t("移除 {0}", tag)}
                     className="flex max-w-full items-center gap-2 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 hover:bg-blue-100 dark:bg-blue-400/15 dark:text-blue-200"
                     onClick={() => { onChange(values.filter((_, i) => i !== index)); setError(""); }}>
                     <span className="[overflow-wrap:anywhere]">{tag}</span><span aria-hidden="true">×</span>
                 </button>
             ))}
-            <Input aria-label="添加谱面标签" placeholder="输入标签，按回车添加" variant="secondary" className="min-w-36 flex-1"
+            <Input aria-label={t("添加谱面标签")} placeholder={t("输入标签，按回车添加")} variant="secondary" className="min-w-36 flex-1"
                 value={draft} onChange={(event) => { setDraft(event.target.value); setError(""); }}/>
-            <Button type="submit" size="sm" variant="secondary" isDisabled={!draft.trim()}>添加</Button>
-            {error && <p role="status" className="w-full text-xs text-danger">{error}</p>}
+            <Button type="submit" size="sm" variant="secondary" isDisabled={!draft.trim()}>{t("添加")}</Button>
+            {error && <p role="status" className="w-full text-xs text-danger">{t.feedback(error)}</p>}
         </form>
     );
 }

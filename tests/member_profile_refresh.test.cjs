@@ -15,6 +15,7 @@ test("refreshing a renamed member updates their profile while retaining unsaved 
     const unsaved = {uid: 789, name: "New Staff", referee: true};
     let members = {players: [{uid: 456, name: "Old Name", referee: true, commentator: false, pp: 100}, unsaved], groups: [group]};
     const stubs = {
+        ...require("./helpers/locale.cjs"),
         tournamentName: "Cup", siteConfig: {backend_url: "http://backend.test"}, setIsRefreshing: () => {}, alert: () => {},
         fetch: async () => ({ok: true, json: async () => ({updated: 1, total: 1})}),
         getPlayers: async () => ({players: [{uid: 456, name: "New Name", referee: false, commentator: true, pp: 200, rank: 500, country: "CN", default_mode: "mania"}]}),

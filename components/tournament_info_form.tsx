@@ -1,3 +1,6 @@
+"use client";
+
+import {useTranslations} from "@/components/language";
 import {
     Button,
     Card,
@@ -50,17 +53,20 @@ const staffRoles: Array<{key: keyof TournamentInfo; label: string}> = [
     {key: "donator", label: "赞助"},
 ];
 
-const FormSection = ({title, icon, children}: { title: string, icon: React.ReactNode, children: React.ReactNode }) => (
-    <Card className="overflow-hidden">
-        <Card.Header className="flex flex-row items-center justify-start gap-3 border-b border-default-200 px-6 py-4 text-left dark:border-white/5">
-            <div className="text-xl text-primary">{icon}</div>
-            <Card.Title>{title}</Card.Title>
-        </Card.Header>
-        <Card.Content className="flex flex-col gap-6 p-6">
-            {children}
-        </Card.Content>
-    </Card>
-);
+const FormSection = ({title, icon, children}: { title: string, icon: React.ReactNode, children: React.ReactNode }) => {
+    const t = useTranslations();
+    return (
+        <Card className="overflow-hidden">
+            <Card.Header className="flex flex-row items-center justify-start gap-3 border-b border-default-200 px-6 py-4 text-left dark:border-white/5">
+                <div className="text-xl text-primary">{icon}</div>
+                <Card.Title>{t(title)}</Card.Title>
+            </Card.Header>
+            <Card.Content className="flex flex-col gap-6 p-6">
+                {children}
+            </Card.Content>
+        </Card>
+    );
+};
 
 function RequiredTextField({
     label,
@@ -77,12 +83,13 @@ function RequiredTextField({
     description?: string;
     [key: string]: any;
 }) {
+    const t = useTranslations();
     return (
         <TextField isRequired isInvalid={Boolean(errorMessage)}>
-            <Label>{label}</Label>
+            <Label>{t(label)}</Label>
             <Input {...inputProps} fullWidth variant="secondary" value={value} onChange={(event) => onChange(event.target.value)}/>
-            {description && <Description>{description}</Description>}
-            {errorMessage && <FieldError>{errorMessage}</FieldError>}
+            {description && <Description>{t(description)}</Description>}
+            {errorMessage && <FieldError>{t.feedback(errorMessage)}</FieldError>}
         </TextField>
     );
 }
@@ -106,12 +113,13 @@ function TextAreaField({
     rows?: number;
     [key: string]: any;
 }) {
+    const t = useTranslations();
     return (
         <TextField isRequired={isRequired} isInvalid={Boolean(errorMessage)}>
-            <Label>{label}</Label>
+            <Label>{t(label)}</Label>
             <TextArea {...textAreaProps} fullWidth rows={rows} variant="secondary" value={value ?? ""} onChange={(event) => onChange(event.target.value)}/>
-            {description && <Description>{description}</Description>}
-            {errorMessage && <FieldError>{errorMessage}</FieldError>}
+            {description && <Description>{t(description)}</Description>}
+            {errorMessage && <FieldError>{t.feedback(errorMessage)}</FieldError>}
         </TextField>
     );
 }
@@ -131,20 +139,21 @@ function SelectField({
     options: ReadonlyArray<{key: string; label: string}>;
     isRequired?: boolean;
 }) {
+    const t = useTranslations();
     return (
         <div className="flex flex-col gap-1">
             <Select fullWidth isRequired={isRequired} value={value} onChange={(nextValue) => onChange(String(nextValue ?? ""))} variant="secondary">
-                <Label>{label}</Label>
+                <Label>{t(label)}</Label>
                 <Select.Trigger>
                     <Select.Value/>
                     <Select.Indicator/>
                 </Select.Trigger>
-                {description && <Description>{description}</Description>}
+                {description && <Description>{t(description)}</Description>}
                 <Select.Popover>
                     <ListBox>
                         {options.map((option) => (
-                            <ListBox.Item key={option.key} id={option.key} textValue={option.label}>
-                                {option.label}
+                            <ListBox.Item key={option.key} id={option.key} textValue={t(option.label)}>
+                                {t(option.label)}
                             </ListBox.Item>
                         ))}
                     </ListBox>
@@ -161,6 +170,7 @@ function ThemeColorField({
     value?: string;
     onChange: (value: string) => void;
 }) {
+    const t = useTranslations();
     const normalizedValue = normalizeTournamentThemeColor(value) ?? DEFAULT_TOURNAMENT_THEME_COLOR;
     const [draftColor, setDraftColor] = useState(normalizedValue);
     const [draftHex, setDraftHex] = useState(value || normalizedValue);
@@ -175,7 +185,7 @@ function ThemeColorField({
     return (
         <div className="grid grid-cols-1 gap-4 rounded-xl border border-default-200 bg-default-50 p-4 dark:border-white/10 dark:bg-white/[0.04] md:grid-cols-[auto_1fr] md:items-end">
             <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-foreground">主题色</span>
+                <span className="text-sm font-medium text-foreground">{t("主题色")}</span>
                 <input
                     type="color"
                     value={draftColor}
@@ -186,12 +196,12 @@ function ThemeColorField({
                     onBlur={(event) => commitColor(event.currentTarget.value)}
                     onMouseUp={(event) => commitColor(event.currentTarget.value)}
                     className="h-11 w-16 cursor-pointer rounded-lg border border-default-200 bg-transparent p-1 dark:border-white/10"
-                    aria-label="选择赛事主题色"
+                    aria-label={t("选择赛事主题色")}
                 />
             </label>
 
             <TextField>
-                <Label>主题色 Hex</Label>
+                <Label>{t("主题色 Hex")}</Label>
                 <Input
                     fullWidth
                     variant="secondary"
@@ -200,7 +210,7 @@ function ThemeColorField({
                     onChange={(event) => setDraftHex(event.target.value)}
                     onBlur={() => commitColor()}
                 />
-                <Description>用于比赛页面的按钮、标签、链接和高亮色，例如 #D946EF</Description>
+                <Description>{t("用于比赛页面的按钮、标签、链接和高亮色，例如 #D946EF")}</Description>
             </TextField>
         </div>
     );
@@ -211,6 +221,7 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
     errMsg: string,
     setFormData: Dispatch<SetStateAction<TournamentInfo>>
 }) => {
+    const t = useTranslations();
     const updateLink = (index: number, key: "name" | "url", value: string) => {
         const newLinks = [...formData.links];
         newLinks[index][key] = value;
@@ -223,32 +234,32 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
 
     return (
         <div className="flex flex-col gap-6">
-            <FormSection title="基本信息" icon={<InfoIcon/>}>
+            <FormSection title={t("基本信息")} icon={<InfoIcon/>}>
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <RequiredTextField
-                        label="比赛名称"
-                        placeholder="例如：The 1st osu! Cup"
+                        label={t("比赛名称")}
+                        placeholder={t("例如：The 1st osu! Cup")}
                         value={formData.name}
                         onChange={(value) => setFormData({...formData, name: value})}
-                        errorMessage={errMsg && !formData.name ? "请输入比赛名称" : undefined}
+                        errorMessage={errMsg && !formData.name ? t("请输入比赛名称") : undefined}
                     />
 
                     <RequiredTextField
-                        label="英文简称 (URL)"
-                        placeholder="例如：TOC1"
+                        label={t("英文简称 (URL)")}
+                        placeholder={t("例如：TOC1")}
                         value={formData.abbreviation}
                         onChange={(value) => setFormData({...formData, abbreviation: value})}
-                        description="用于生成比赛网址，请勿包含特殊字符"
-                        errorMessage={errMsg && !formData.abbreviation ? "请输入比赛简称" : undefined}
+                        description={t("用于生成比赛网址，请勿包含特殊字符")}
+                        errorMessage={errMsg && !formData.abbreviation ? t("请输入比赛简称") : undefined}
                     />
                 </div>
 
                 <ImageUploadField
-                    label="赛事头图"
+                    label={t("赛事头图")}
                     value={formData.pic_url}
                     onChange={(value) => setFormData({...formData, pic_url: value})}
                     purpose="tournament-banner"
-                    description="推荐使用 16:9 图片，作为比赛主页封面"
+                    description={t("推荐使用 16:9 图片，作为比赛主页封面")}
                 />
 
                 <ThemeColorField
@@ -259,13 +270,13 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
 
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <RequiredTextField
-                        label="比赛开始时间（当地时间）"
+                        label={t("比赛开始时间（当地时间）")}
                         type="datetime-local"
                         value={utcDateTimeToLocalInput(formData.start_date)}
                         onChange={(value) => setFormData({...formData, start_date: localDateTimeInputToUtc(value) ?? ""})}
                     />
                     <RequiredTextField
-                        label="比赛结束日期"
+                        label={t("比赛结束日期")}
                         type="date"
                         value={formData.end_date}
                         onChange={(value) => setFormData({...formData, end_date: value})}
@@ -273,7 +284,7 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                 </div>
 
                 <TextField isInvalid={Boolean(registrationTimeError(formData))}>
-                    <Label>选手报名开始时间（当地时间）</Label>
+                    <Label>{t("选手报名开始时间（当地时间）")}</Label>
                     <Input
                         type="datetime-local"
                         fullWidth
@@ -281,13 +292,13 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                         value={utcDateTimeToLocalInput(formData.registration_start_time)}
                         onChange={event => setFormData({...formData, registration_start_time: localDateTimeInputToUtc(event.target.value)})}
                     />
-                    <Description>仅控制选手报名，Staff 招募默认开放。留空表示选手立即开放报名；比赛开始时间作为报名截止时间。时间按浏览器所在时区填写。</Description>
-                    {registrationTimeError(formData) && <FieldError>{registrationTimeError(formData)}</FieldError>}
+                    <Description>{t("仅控制选手报名，Staff 招募默认开放。留空表示选手立即开放报名；比赛开始时间作为报名截止时间。时间按浏览器所在时区填写。")}</Description>
+                    {registrationTimeError(formData) && <FieldError>{t(registrationTimeError(formData))}</FieldError>}
                 </TextField>
 
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <SelectField
-                        label="比赛模式"
+                        label={t("比赛模式")}
                         isRequired
                         value={formData.mode}
                         onChange={(value) => setFormData({...formData, mode: value})}
@@ -295,7 +306,7 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                     />
 
                     <SelectField
-                        label="赛制类型"
+                        label={t("赛制类型")}
                         isRequired
                         value={formData.is_group ? "1" : "0"}
                         onChange={(value) => setFormData({...formData, is_group: value === "1"})}
@@ -309,33 +320,33 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                 >
                     <Switch.Content>
                         <Switch.Control><Switch.Thumb/></Switch.Control>
-                        <Label>允许热手</Label>
+                        <Label>{t("允许热手")}</Label>
                     </Switch.Content>
-                    <Description>允许选手在赛程页提交热手图，关闭后隐藏热手区。</Description>
+                    <Description>{t("允许选手在赛程页提交热手图，关闭后隐藏热手区。")}</Description>
                 </Switch>
 
                 <Card variant="secondary">
                     <Card.Content className="flex flex-col gap-4 p-4">
-                        <div className="text-sm font-semibold text-default-500">排名限制 (可选)</div>
+                        <div className="text-sm font-semibold text-default-500">{t("排名限制 (可选)")}</div>
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                             <TextField>
-                                <Label>最低排名 (Min Rank)</Label>
+                                <Label>{t("最低排名 (Min Rank)")}</Label>
                                 <Input
                                     type="number"
                                     fullWidth
                                     variant="secondary"
-                                    placeholder="例如：1000"
+                                    placeholder={t("例如：1000")}
                                     value={formData.rank_min?.toString() ?? ""}
                                     onChange={(event) => setFormData({...formData, rank_min: event.target.value ? parseInt(event.target.value, 10) : undefined})}
                                 />
                             </TextField>
                             <TextField>
-                                <Label>最高排名 (Max Rank)</Label>
+                                <Label>{t("最高排名 (Max Rank)")}</Label>
                                 <Input
                                     type="number"
                                     fullWidth
                                     variant="secondary"
-                                    placeholder="例如：10000"
+                                    placeholder={t("例如：10000")}
                                     value={formData.rank_max?.toString() ?? ""}
                                     onChange={(event) => setFormData({...formData, rank_max: event.target.value ? parseInt(event.target.value, 10) : undefined})}
                                 />
@@ -345,36 +356,36 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                 </Card>
             </FormSection>
 
-            <FormSection title="详情与规则" icon={<RuleIcon/>}>
+            <FormSection title={t("详情与规则")} icon={<RuleIcon/>}>
                 <TextAreaField
-                    label="赛事介绍"
+                    label={t("赛事介绍")}
                     isRequired
                     rows={3}
-                    placeholder="简要介绍你的比赛..."
+                    placeholder={t("简要介绍你的比赛...")}
                     value={formData.description ?? ""}
                     onChange={(value) => setFormData({...formData, description: value})}
-                    errorMessage={errMsg && !formData.description ? "必填" : undefined}
+                    errorMessage={errMsg && !formData.description ? t("必填") : undefined}
                 />
 
                 <MarkdownEditor
-                    label="详细规则"
+                    label={t("详细规则")}
                     isRequired
-                    placeholder="输入比赛规则，选中文字后可设置标题、加粗或插入链接…"
+                    placeholder={t("输入比赛规则，选中文字后可设置标题、加粗或插入链接…")}
                     value={formData.rules_info ?? ""}
                     onChange={(value) => setFormData({...formData, rules_info: value})}
-                    errorMessage={errMsg && !formData.rules_info ? "必填" : undefined}
+                    errorMessage={errMsg && !formData.rules_info ? t("必填") : undefined}
                 />
 
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <TextAreaField
-                        label="赛程安排"
+                        label={t("赛程安排")}
                         rows={3}
                         placeholder="Qualifiers: ..."
                         value={formData.tournament_schedule_info ?? ""}
                         onChange={(value) => setFormData({...formData, tournament_schedule_info: value})}
                     />
                     <TextAreaField
-                        label="奖金信息"
+                        label={t("奖金信息")}
                         rows={3}
                         placeholder="1st Place: ..."
                         value={formData.prize_info ?? ""}
@@ -383,27 +394,27 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                 </div>
             </FormSection>
 
-            <FormSection title="Staff 招募配置" icon={<StaffIcon/>}>
+            <FormSection title={t("Staff 招募配置")} icon={<StaffIcon/>}>
                 <TextAreaField
-                    label="招募说明"
+                    label={t("招募说明")}
                     rows={2}
-                    placeholder="填写针对 Staff 的招募要求..."
+                    placeholder={t("填写针对 Staff 的招募要求...")}
                     value={formData.staff_registration_info ?? ""}
                     onChange={(value) => setFormData({...formData, staff_registration_info: value})}
                 />
 
                 <div className="flex flex-col gap-3">
-                    <div className="text-sm font-semibold text-default-500">开放申请的职位</div>
+                    <div className="text-sm font-semibold text-default-500">{t("开放申请的职位")}</div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                         {staffRoles.map((role) => (
                             <Card key={role.key} variant="secondary">
                                 <Card.Content className="flex flex-row items-center justify-between gap-3 px-3 py-2.5">
-                                    <span className="text-sm leading-none font-medium">{role.label}</span>
+                                    <span className="text-sm leading-none font-medium">{t(role.label)}</span>
                                     <Switch
                                         size="sm"
                                         isSelected={Boolean(formData[role.key])}
                                         onChange={(isSelected) => setFormData({...formData, [role.key]: isSelected})}
-                                        aria-label={role.label}
+                                        aria-label={t(role.label)}
                                     >
                                         <Switch.Content>
                                             <Switch.Control>
@@ -418,17 +429,17 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                 </div>
             </FormSection>
 
-            <FormSection title="外部链接" icon={<LinkIcon/>}>
+            <FormSection title={t("外部链接")} icon={<LinkIcon/>}>
                 <div className="flex flex-col gap-4">
                     <div className="flex justify-end">
                         <Button size="sm" variant="secondary" onPress={() => setFormData({...formData, links: [...formData.links, {name: "", url: ""}]})}>
-                            添加链接
+                            {t("添加链接")}
                         </Button>
                     </div>
 
                     {formData.links.length === 0 && (
                         <Card variant="transparent">
-                            <Card.Content className="py-4 text-center text-sm text-default-400">暂无链接</Card.Content>
+                            <Card.Content className="py-4 text-center text-sm text-default-400">{t("暂无链接")}</Card.Content>
                         </Card>
                     )}
 
@@ -438,17 +449,17 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                                 <Card.Content className="flex flex-col gap-4 p-4 sm:flex-row sm:items-end">
                                     <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
                                         <TextField>
-                                            <Label>链接名称</Label>
+                                            <Label>{t("链接名称")}</Label>
                                             <Input
                                                 fullWidth
                                                 variant="secondary"
-                                                placeholder="例如：QQ群 / Discord"
+                                                placeholder={t("例如：QQ群 / Discord")}
                                                 value={link.name}
                                                 onChange={(event) => updateLink(index, "name", event.target.value)}
                                             />
                                         </TextField>
                                         <TextField>
-                                            <Label>URL 地址</Label>
+                                            <Label>{t("URL 地址")}</Label>
                                             <Input
                                                 fullWidth
                                                 variant="secondary"
@@ -463,7 +474,7 @@ export const TournamentInfoForm = ({formData, errMsg, setFormData}: {
                                         variant="ghost"
                                         className="text-danger hover:bg-danger/10"
                                         onPress={() => removeLink(index)}
-                                        aria-label="删除链接"
+                                        aria-label={t("删除链接")}
                                     >
                                         <TrashIcon/>
                                     </Button>

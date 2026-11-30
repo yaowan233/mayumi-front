@@ -46,6 +46,7 @@ async function harness({qualifierLeaderboard = [], deferNavigation = false, cont
     };
     const browser = {history: {replaceState(_state, _unused, query) {navigations.push({type: 'history', query}); updateQuery(query);}}};
     const mocks = {
+        "@/components/language": require("./helpers/locale.cjs"),
         react: {useMemo: fn => fn(), useTransition: () => [false, fn => fn()], useState(initial) {
             const position = index++;
             if (!(position in values)) values[position] = initial;

@@ -28,6 +28,7 @@ function editor(players, {profile = {id: 456, username: "New Name", statistics: 
         compilerOptions: {jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022},
     }).outputText;
     const stubs = {
+        ...require("./helpers/locale.cjs"),
         React, ComboBox, ListBox, Avatar, Button,
         Label: component("Label"), Input: component("Input"), Description: component("Description"), EmptyState: component("EmptyState"),
         useState: initial => {

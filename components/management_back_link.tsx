@@ -1,6 +1,10 @@
+"use client";
+
+import {useTranslations} from "@/components/language";
 import Link from "next/link";
 
 export function ManagementBackLink({tournament}: { tournament: string }) {
+    const t = useTranslations();
     return (
         <Link
             href={`/tournament-management/${encodeURIComponent(tournament)}`}
@@ -19,7 +23,7 @@ export function ManagementBackLink({tournament}: { tournament: string }) {
             >
                 <path d="m15 18-6-6 6-6"/>
             </svg>
-            返回管理控制台
+            {t("返回管理控制台")}
         </Link>
     );
 }

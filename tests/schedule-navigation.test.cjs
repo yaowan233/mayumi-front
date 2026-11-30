@@ -18,7 +18,8 @@ function harness(query = 'stage=RO16&preview=true') {
     let search = new URLSearchParams(query);
     const states = []; let index = 0;
     const history = [];
-    const stubs = {React, useSearchParams: () => search, usePathname: () => '/tournaments/Cup/schedule',
+    const stubs = {
+        ...require("./helpers/locale.cjs"),React, useSearchParams: () => search, usePathname: () => '/tournaments/Cup/schedule',
         useSWR: url => ({data: url.includes('/api/schedule?') ? stages : {state: {matches: [{id: 'M1'}]}}, mutate() {}}),
         siteConfig: {backend_url: ''}, useState: initial => {
             const position = index++;

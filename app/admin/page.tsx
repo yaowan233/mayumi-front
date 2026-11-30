@@ -1,4 +1,5 @@
 "use client"
+import {LanguageSwitch, useTranslations} from "@/components/language";
 import {TournamentTime} from "@/components/tournament_time";
 import {StaffNotificationSettings} from "@/components/staff_notification_settings";
 import {useContext, useEffect, useMemo, useState} from "react";
@@ -29,6 +30,7 @@ const statusLabelMap: Record<string, string> = {
 };
 
 export default function AdminPage() {
+    const t = useTranslations();
     const [tournaments, setTournaments] = useState<TournamentInfo[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -82,14 +84,14 @@ export default function AdminPage() {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center gap-4">
                 <Spinner size="lg" color="accent" />
-                <p className="text-default-500 font-medium">正在验证管理员权限...</p>
+                <p className="text-default-500 font-medium">{t("正在验证管理员权限...")}</p>
             </div>
         );
     }
 
     // 处理通过
     const handleApprove = async (name: string) => {
-        if (!confirm(`确认要通过比赛 "${name}" 吗？`)) return;
+        if (!confirm(t("确认要通过比赛 \"{0}\" 吗？", name))) return;
 
         setActionLoading(true);
         try {
@@ -100,7 +102,7 @@ export default function AdminPage() {
             if (res.ok) {
                 await fetchTournaments(); // 刷新列表
             } else {
-                alert("操作失败");
+                alert(t("操作失败"));
             }
         } finally {
             setActionLoading(false);
@@ -130,7 +132,7 @@ export default function AdminPage() {
                 setIsRejectOpen(false); // 关闭弹窗
                 await fetchTournaments(); // 刷新
             } else {
-                alert("操作失败");
+                alert(t("操作失败"));
             }
         } finally {
             setActionLoading(false);
@@ -149,10 +151,10 @@ export default function AdminPage() {
     return (
         <div className="w-full max-w-7xl mx-auto px-4 py-8">
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-3xl font-black text-foreground">后台管理 - 赛事审核</h1>
-                <Button variant="secondary" onPress={fetchTournaments} isPending={isLoading}>
-                    刷新列表
-                </Button>
+                <h1 className="text-3xl font-black text-foreground">{t("后台管理 - 赛事审核")}</h1>
+                <div className="flex items-center gap-2"><LanguageSwitch/><Button variant="secondary" onPress={fetchTournaments} isPending={isLoading}>
+                    {t("刷新列表")}
+                </Button></div>
             </div>
 
             <StaffNotificationSettings/>
@@ -162,7 +164,7 @@ export default function AdminPage() {
                     <tr>
                         {columns.map((column) => (
                             <th key={column.uid} scope="col" className={`whitespace-nowrap bg-default-100 px-4 py-3 text-xs font-bold uppercase text-default-600 ${column.uid === "actions" ? "text-center" : "text-left"}`}>
-                                {column.name}
+                                {t(column.name)}
                             </th>
                         ))}
                     </tr>
@@ -171,12 +173,12 @@ export default function AdminPage() {
                     {isLoading ? (
                         <tr>
                             <td colSpan={columns.length} className="px-4 py-12 text-center text-default-500">
-                                <span className="inline-flex items-center gap-2"><Spinner size="sm"/> 加载中...</span>
+                                <span className="inline-flex items-center gap-2"><Spinner size="sm"/> {t("加载中...")}</span>
                             </td>
                         </tr>
                     ) : tournaments.length === 0 ? (
                         <tr>
-                            <td colSpan={columns.length} className="px-4 py-12 text-center text-default-400">暂无数据</td>
+                            <td colSpan={columns.length} className="px-4 py-12 text-center text-default-400">{t("暂无数据")}</td>
                         </tr>
                     ) : tournaments.map((item) => (
                         <tr key={item.name} className="border-t border-zinc-200/70 transition-colors hover:bg-zinc-50 dark:border-white/[0.06] dark:hover:bg-white/[0.04]">
@@ -195,7 +197,7 @@ export default function AdminPage() {
                             <td className="whitespace-nowrap px-4 py-3">{item.mode}</td>
                             <td className="px-4 py-3">
                                 <Chip className="capitalize" color={statusColorMap[item.status]} size="sm" variant="soft">
-                                    {statusLabelMap[item.status]}
+                                    {t(statusLabelMap[item.status])}
                                 </Chip>
                                 {item.status === "rejected" && (
                                     <div className="mt-1 max-w-[150px] truncate text-tiny text-danger" title={item.reject_reason}>
@@ -205,7 +207,7 @@ export default function AdminPage() {
                             </td>
                             <td className="whitespace-nowrap px-4 py-3">
                                 <div className="text-small"><TournamentTime value={item.start_date} /></div>
-                                <div className="text-tiny text-default-400">至 {item.end_date}</div>
+                                <div className="text-tiny text-default-400">{t("至")} {item.end_date}</div>
                             </td>
                             <td className="px-4 py-3">
                                 <div className="relative flex items-center justify-center gap-2">
@@ -220,7 +222,7 @@ export default function AdminPage() {
                                                 👁️
                                             </Link>
                                         </Tooltip.Trigger>
-                                        <Tooltip.Content>查看详情</Tooltip.Content>
+                                        <Tooltip.Content>{t("查看详情")}</Tooltip.Content>
                                     </Tooltip>
 
                                     {item.status !== "approved" && (
@@ -235,7 +237,7 @@ export default function AdminPage() {
                                                     ✓
                                                 </button>
                                             </Tooltip.Trigger>
-                                            <Tooltip.Content>通过审核</Tooltip.Content>
+                                            <Tooltip.Content>{t("通过审核")}</Tooltip.Content>
                                         </Tooltip>
                                     )}
 
@@ -251,7 +253,7 @@ export default function AdminPage() {
                                                     🚫
                                                 </button>
                                             </Tooltip.Trigger>
-                                            <Tooltip.Content>驳回 / 下架</Tooltip.Content>
+                                            <Tooltip.Content>{t("驳回 / 下架")}</Tooltip.Content>
                                         </Tooltip>
                                     )}
                                 </div>
@@ -265,17 +267,17 @@ export default function AdminPage() {
                 <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 py-24 backdrop-blur-sm" onClick={() => setIsRejectOpen(false)}>
                     <div className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900" onClick={(event) => event.stopPropagation()}>
                         <div className="border-b border-zinc-200 px-5 py-4 dark:border-white/[0.08]">
-                            <h2 className="text-lg font-bold text-foreground">驳回比赛</h2>
+                            <h2 className="text-lg font-bold text-foreground">{t("驳回比赛")}</h2>
                         </div>
                         <div className="flex flex-col gap-4 px-5 py-4">
                             <p className="text-sm text-default-500">
-                                请填写驳回 <b>{selectedTournament}</b> 的理由。用户将在管理面板看到此消息。
+                                {t("请填写驳回")} <b>{selectedTournament}</b> {t("的理由。用户将在管理面板看到此消息。")}
                             </p>
                             <label className="flex flex-col gap-2 text-sm font-semibold text-default-600">
-                                驳回理由
+                                {t("驳回理由")}
                                 <textarea
                                     className="min-h-32 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-normal text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-black/20 dark:text-zinc-100"
-                                    placeholder="例如：图片链接失效、包含敏感内容、信息不全..."
+                                    placeholder={t("例如：图片链接失效、包含敏感内容、信息不全...")}
                                     value={rejectReason}
                                     onChange={(event) => setRejectReason(event.target.value)}
                                 />
@@ -283,7 +285,7 @@ export default function AdminPage() {
                         </div>
                         <div className="flex justify-end gap-2 border-t border-zinc-200 px-5 py-4 dark:border-white/[0.08]">
                             <Button variant="danger-soft" onPress={() => setIsRejectOpen(false)}>
-                                取消
+                                {t("取消")}
                             </Button>
                             <Button
                                 variant="primary"

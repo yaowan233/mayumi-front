@@ -1,4 +1,5 @@
 "use client"
+import {useTranslations} from "@/components/language";
 
 import {Avatar, Card, Separator} from "@heroui/react";
 
@@ -25,6 +26,7 @@ const ContributorCard = ({
     color?: "primary" | "secondary" | "warning" | "default",
     isMain?: boolean
 }) => {
+    const t = useTranslations();
     return (
         <a
             href={`https://osu.ppy.sh/users/${osuId}`}
@@ -60,7 +62,7 @@ const ContributorCard = ({
                         max-w-full break-words text-center text-default-500 uppercase tracking-wider font-mono
                         ${isMain ? "text-sm font-bold text-primary" : "text-xs"}
                     `}>
-                        {role}
+                        {t(role)}
                     </span>
                 </div>
             </Card.Content>
@@ -70,16 +72,17 @@ const ContributorCard = ({
 };
 
 export default function AboutPage() {
+    const t = useTranslations();
     return (
         <div className="w-full max-w-4xl mx-auto px-6 py-12 flex flex-col gap-16">
 
             {/* 1. 标题区 */}
             <div className="flex flex-col items-center gap-4 text-center">
                 <h1 className="text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-zinc-700 to-zinc-400 dark:from-white dark:to-white/50">
-                    关于本站
+                    {t("关于本站")}
                 </h1>
                 <p className="text-default-500 max-w-lg">
-                    Mayumi 是一个专为 osu! 社区打造的<br className="sm:hidden"/>现代化赛事管理平台。
+                    {t("Mayumi 是一个专为 osu! 社区打造的")}<br className="sm:hidden"/>{t("现代化赛事管理平台。")}
                 </p>
             </div>
 
@@ -90,7 +93,7 @@ export default function AboutPage() {
                 <div className="flex items-center justify-center gap-3">
                     <div className="h-1 w-8 bg-primary rounded-full shadow-[0_0_10px_#006FEE]" />
                     {/* 修复：text-white -> text-foreground */}
-                    <h2 className="text-xl font-bold text-foreground tracking-widest">核心开发</h2>
+                    <h2 className="text-xl font-bold text-foreground tracking-widest">{t("核心开发")}</h2>
                     <div className="h-1 w-8 bg-primary rounded-full shadow-[0_0_10px_#006FEE]" />
                 </div>
 
@@ -109,7 +112,7 @@ export default function AboutPage() {
             <section className="flex flex-col gap-6">
                 <div className="flex items-center gap-3 px-1">
                     <div className="h-6 w-1 bg-warning rounded-full shadow-[0_0_10px_#F5A524]" />
-                    <h2 className="text-lg font-bold text-foreground tracking-widest">特别致谢</h2>
+                    <h2 className="text-lg font-bold text-foreground tracking-widest">{t("特别致谢")}</h2>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -132,7 +135,7 @@ export default function AboutPage() {
             <div className="mt-4 flex justify-center">
                 <div className="bg-default-50 dark:bg-zinc-900 border border-default-200 dark:border-white/5 rounded-full px-6 py-3 flex items-center gap-3 text-xs sm:text-sm text-default-500 cursor-default hover:text-foreground transition-colors shadow-sm">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    <span>如有问题或建议，欢迎通过 osu! 私信联系开发人员</span>
+                    <span>{t("如有问题或建议，欢迎通过 osu! 私信联系开发人员")}</span>
                 </div>
             </div>
 

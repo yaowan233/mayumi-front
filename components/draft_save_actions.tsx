@@ -1,3 +1,6 @@
+"use client";
+
+import {useTranslations} from "@/components/language";
 import {Button} from "@heroui/react";
 
 export type DraftAction = "save" | "publish";
@@ -33,6 +36,7 @@ export function DraftSaveActions({
     onSave,
     onPublish,
 }: DraftSaveActionsProps) {
+    const t = useTranslations();
     return (
         <div className="flex flex-wrap items-center justify-end gap-3">
             <Button
@@ -44,7 +48,7 @@ export function DraftSaveActions({
                 onPress={onSave}
             >
                 {pendingAction !== "save" && <SaveIcon/>}
-                {pendingAction === "save" ? "正在保存..." : "保存草稿"}
+                {pendingAction === "save" ? t("正在保存...") : t("保存草稿")}
             </Button>
             {canPublish && (
                 <Button
@@ -56,7 +60,7 @@ export function DraftSaveActions({
                     onPress={onPublish}
                 >
                     {pendingAction !== "publish" && <PublishIcon/>}
-                    {pendingAction === "publish" ? "正在发布..." : publishLabel}
+                    {pendingAction === "publish" ? t("正在发布...") : publishLabel}
                 </Button>
             )}
         </div>

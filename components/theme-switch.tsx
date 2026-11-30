@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import {FC, useEffect, useMemo, useState} from "react";
 import {useTheme} from "next-themes";
@@ -44,6 +45,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({
                                                       className,
                                                       classNames,
 }) => {
+    const t = useTranslations();
     const {theme, resolvedTheme, setTheme} = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -69,15 +71,15 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({
                 classNames?.base
             )}
             role="group"
-            aria-label="主题切换"
+            aria-label={t("主题切换")}
         >
             {options.map((option) => (
                 <button
                     key={option.key}
                     type="button"
-                    aria-label={option.label}
+                    aria-label={t(option.label)}
                     aria-pressed={option.active}
-                    title={option.label}
+                    title={t(option.label)}
                     className={clsx(
                         "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-all duration-150 hover:bg-zinc-200/70 hover:text-zinc-950 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",
                         option.active && "bg-primary/12 text-primary shadow-[inset_0_0_0_1px_rgba(14,165,233,0.22)] dark:bg-white/12 dark:text-white dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]",

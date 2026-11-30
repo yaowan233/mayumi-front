@@ -1,4 +1,5 @@
 import { featureSpecs } from "./recommendation-features.ts";
+import {formatMessage} from "./i18n/format.ts";
 import { validProfileReference, type ProfileReference } from "./profile-reference.ts";
 import type { Filters, Recommendation } from "./recommendation.ts";
 
@@ -38,8 +39,8 @@ export async function loadRecommendationReference(base: string, headers: Record<
     } catch { return undefined; }
 }
 
-export function recommendationInsights(item: Recommendation, filters: Filters, profile?: ProfileReference) {
-    const target = { farm: "刷分候选", balanced: "均衡候选", peak: "进阶练习候选", style: "风格候选" }[filters.target];
+export function recommendationInsights(item: Recommendation, filters: Filters, profile?: ProfileReference, t = formatMessage) {
+    const target = t({ farm: "刷分候选", balanced: "均衡候选", peak: "进阶练习候选", style: "风格候选" }[filters.target]);
     const valid = filters.source === "personal" && validProfileReference(profile, filters.mode, Number(filters.uid));
     const group = valid ? profile.groups.find(entry => entry.key_count === (filters.mode === "mania" ? item.keys : null)) : undefined;
     const comparisons = (comparisonKeys[filters.mode] ?? []).flatMap(key => {
@@ -48,19 +49,19 @@ export function recommendationInsights(item: Recommendation, filters: Filters, p
         const spec = featureSpecs[filters.mode].find(feature => feature.key === key)!;
         if (!reference || value === undefined || !Number.isFinite(value) || value < 0 || value > spec.max) return [];
         const delta = (value - reference.value) * spec.scale;
-        const unit = spec.scale === 100 ? "百分点" : spec.unit;
+        const unit = t(spec.scale === 100 ? "百分点" : spec.unit);
         const plain = plainFeatures[key];
-        const difference = Math.abs(delta) < 0.05 ? "接近 BP 均值" : `比 BP ${delta > 0 ? "高" : "低"} ${Math.abs(delta).toFixed(1)} ${unit}`;
-        const hint = Math.abs(delta) < 0.05 ? `${plain.label}接近 BP` : delta > 0 ? plain.more : plain.less;
-        const label = compactLabels[key];
+        const difference = Math.abs(delta) < 0.05 ? t("接近 BP 均值") : t("比 BP {0} {1} {2}", t(delta > 0 ? "高" : "低"), Math.abs(delta).toFixed(1), unit);
+        const hint = Math.abs(delta) < 0.05 ? t("{0}接近 BP", t(plain.label)) : t(delta > 0 ? plain.more : plain.less);
+        const label = t(compactLabels[key]);
         const percent = reference.value > 0 ? Math.round((value / reference.value - 1) * 100) : undefined;
         const compact = percent === 0 || Math.abs(delta) < 0.05 ? `${label} ≈ BP`
             : percent !== undefined ? `${label} ${percent > 0 ? "+" : ""}${percent}%`
                 : spec.scale === 100 ? `${label} ${Number((value * spec.scale).toFixed(1))}%（BP 0）`
-                    : `${label} ${delta > 0 ? "+" : ""}${delta.toFixed(1)} ${spec.unit.includes("px") ? "px" : spec.unit}`;
-        return [{ key, hint, text: `${plain.label}：${difference}`,
+                    : `${label} ${delta > 0 ? "+" : ""}${delta.toFixed(1)} ${spec.unit.includes("px") ? "px" : t(spec.unit)}`;
+        return [{ key, hint, text: `${t(plain.label)}：${difference}`,
             compact,
-            detail: `这张图 ${(value * spec.scale).toFixed(1)} ${spec.unit}，BP 参考 ${(reference.value * spec.scale).toFixed(1)} ${spec.unit}（来自 ${reference.samples} 条${group?.key_count ? ` ${group.key_count}K` : ""} BP）。${plain.meaning}。` }];
+            detail: t("这张图 {0} {1}，BP 参考 {2} {3}（来自 {4} 条{5} BP）。{6}。", (value * spec.scale).toFixed(1), t(spec.unit), (reference.value * spec.scale).toFixed(1), t(spec.unit), reference.samples, group?.key_count ? ` ${group.key_count}K` : "", t(plain.meaning)) }];
     });
     const reason = comparisons.length ? `${target} · ${comparisons[0].hint}` : target;
     return { reason, comparisons };

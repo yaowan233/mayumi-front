@@ -1,4 +1,5 @@
 "use client";
+import {useLocale, useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
 import React, {type Key, useContext, useEffect, useRef, useState, useSyncExternalStore} from "react";
@@ -67,6 +68,7 @@ const ScheduleIcon = () => (
     </svg>);
 
 export default function SchedulerPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const tournament_abbr = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
@@ -184,8 +186,8 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                 alert(syncSummary ? `${result.message}，${syncSummary}` : result.message);
             } else {
                 alert(syncSummary
-                    ? `赛程草稿已保存，${syncSummary}。公开页面尚未更新。`
-                    : '赛程草稿已保存，公开页面尚未更新');
+                    ? t("赛程草稿已保存，{0}。公开页面尚未更新。", syncSummary)
+                    : t("赛程草稿已保存，公开页面尚未更新"));
             }
         } catch (e) {
             const message = e instanceof Error ? e.message : "网络错误";
@@ -241,13 +243,13 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <ScheduleIcon/>
-                    赛程管理
+                    {t("赛程管理")}
                 </h1>
                 <p className="text-default-500">
                     {tournamentInfo?.is_group
-                        ? isSoloRound ? "当前轮次：单人预选赛（团队赛）" : "当前为团队赛模式"
-                        : "当前为个人赛模式"
-                    } - 安排对阵表、时间及相关人员配置，可保存为草稿或直接发布。
+                        ? isSoloRound ? t("当前轮次：单人预选赛（团队赛）") : t("当前为团队赛模式")
+                        : t("当前为个人赛模式")
+                    } {t("- 安排对阵表、时间及相关人员配置，可保存为草稿或直接发布。")}
                 </p>
             </div>
 
@@ -276,7 +278,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                         return (
                             <Tabs.Panel key={item.stage_name} id={item.stage_name} className="pt-6">
                                 <div className="flex flex-col gap-4">
-                                    {!schedulesForRound.length && scheduleInfo.some(s => s.stage_name === item.stage_name && s.is_future_pending) && <p className="text-sm text-default-500">前置轮次全部结束后，本轮已确定的比赛及可安排的候选对阵会自动显示。</p>}
+                                    {!schedulesForRound.length && scheduleInfo.some(s => s.stage_name === item.stage_name && s.is_future_pending) && <p className="text-sm text-default-500">{t("前置轮次全部结束后，本轮已确定的比赛及可安排的候选对阵会自动显示。")}</p>}
                                     {scheduleCards.map(({schedule, originalIndex, possiblePairing, possibilityIndex}) => (
                                         <ScheduleCard
                                             key={`${schedule.match_id}:${possibilityIndex}`}
@@ -293,7 +295,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                                     <Button variant="secondary" size="sm" className="h-10 border-2 border-dashed" onPress={addSchedule}>
                                         <span className="flex items-center gap-2 text-sm">
                                             <PlusIcon/>
-                                            <span>添加新赛程</span>
+                                            <span>{t("添加新赛程")}</span>
                                         </span>
                                     </Button>
                                 </div>
@@ -305,9 +307,9 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
 
             {(currentRoundInfo?.is_lobby || isSoloRound) && (
                 <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 text-sm">
-                    <p>「{selectedRound}」的 MP 链接可提前填写。新增或修改链接后，比赛链接、成绩和排名会保持未公开；发布赛程不会公开这些结果。</p>
+                    <p>「{selectedRound}{t("」的 MP 链接可提前填写。新增或修改链接后，比赛链接、成绩和排名会保持未公开；发布赛程不会公开这些结果。")}</p>
                     <Link className="mt-2 inline-block font-medium text-primary" href={`/tournament-management/${encodeURIComponent(tournament_abbr)}/statistics`}>
-                        前往统计管理，预览并确认公开本轮结果 →
+                        {t("前往统计管理，预览并确认公开本轮结果 →")}
                     </Link>
                 </div>
             )}
@@ -318,11 +320,11 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                 className="border border-default-200 bg-background/90 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/90">
                 <Card.Content className="flex flex-row items-center justify-between px-6 py-4">
                     <div className="text-danger font-medium text-sm animate-pulse">{errMsg &&
-                        <span>⚠️ {errMsg}</span>}</div>
+                        <span>⚠️ {t.feedback(errMsg)}</span>}</div>
                     <DraftSaveActions
                         pendingAction={pendingAction}
                         canPublish={canPublish}
-                        publishLabel={isApproved ? "保存并发布" : "保存并提交审核"}
+                        publishLabel={isApproved ? t("保存并发布") : t("保存并提交审核")}
                         onSave={() => handleSave("save")}
                         onPublish={() => handleSave("publish")}
                     />
@@ -344,7 +346,9 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
     isTeamMode?: boolean;
     possiblePairing?: SchedulePairing;
 }) => {
+    const t = useTranslations();
     const hasMounted = useHasMounted();
+    const locale = useLocale();
     const matchUrls = schedule.match_url?.length ? schedule.match_url : [""];
     const matchTime = possiblePairing ? getPairingTime(schedule, possiblePairing) : schedule.match_time;
     const changeTime = (time: string | null) => {
@@ -355,15 +359,15 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
     };
 
     const title = schedule.is_lobby
-        ? (schedule.name || "未命名 Lobby")
-        : `${possiblePairing?.team1 || schedule.team1 || schedule.team1_placeholder || "待定"} vs ${possiblePairing?.team2 || schedule.team2 || schedule.team2_placeholder || "待定"}`;
+        ? (schedule.name || t("未命名 Lobby"))
+        : `${possiblePairing?.team1 || schedule.team1 || schedule.team1_placeholder || t("待定")} vs ${possiblePairing?.team2 || schedule.team2 || schedule.team2_placeholder || t("待定")}`;
     const subtitle = hasMounted && matchTime
         ? formatLocalDateTime(matchTime, {
             month: 'short',
             day: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
-        }) ?? "时间格式无效"
+        }, locale) ?? t("时间格式无效")
         : "时间未定";
     const utcTime = formatUtcDateTime(matchTime) ?? "时间未定";
 
@@ -377,20 +381,20 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                             <div className="flex w-full items-center justify-between gap-4 pr-2">
                                 <div className="flex flex-col">
                                     <span className="text-lg font-bold text-foreground">{title}</span>
-                                    {schedule.is_possible && <span className="mt-1 text-xs text-default-500">可能对阵 · {schedule.draw_match_id} · 可分别安排时间，赛果确定后沿用实际对阵的时间</span>}
-                                    {schedule.is_conditional && <span className="mt-1 text-xs text-warning">条件比赛：败者组冠军赢得首场总决赛后进行</span>}
-                                    {schedule.is_automatic_advance && <span className="mt-1 text-xs text-warning">轮空条目：请从对阵管理生成赛程草稿清理</span>}
+                                    {schedule.is_possible && <span className="mt-1 text-xs text-default-500">{t("可能对阵 ·")} {schedule.draw_match_id} {t("· 可分别安排时间，赛果确定后沿用实际对阵的时间")}</span>}
+                                    {schedule.is_conditional && <span className="mt-1 text-xs text-warning">{t("条件比赛：败者组冠军赢得首场总决赛后进行")}</span>}
+                                    {schedule.is_automatic_advance && <span className="mt-1 text-xs text-warning">{t("轮空条目：请从对阵管理生成赛程草稿清理")}</span>}
                                     <Tooltip>
                                         <Tooltip.Trigger className="mt-1 w-fit cursor-help font-mono text-xs text-default-400">
-                                            {subtitle}
+                                            {t(subtitle)}
                                         </Tooltip.Trigger>
-                                        <Tooltip.Content>{utcTime}</Tooltip.Content>
+                                        <Tooltip.Content>{t(utcTime)}</Tooltip.Content>
                                     </Tooltip>
                                 </div>
                                 {!schedule.is_lobby && (
                                     <Chip size="sm" color={schedule.is_winner_bracket ? "success" : "danger"} variant="soft"
                                           className="border-none">
-                                        {schedule.is_winner_bracket ? "胜者组" : "败者组"}
+                                        {schedule.is_winner_bracket ? t("胜者组") : t("败者组")}
                                     </Chip>
                                 )}
                             </div>
@@ -406,7 +410,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {schedule.is_lobby ? (
                                 <TextField isRequired>
-                                    <Label>Lobby 名称</Label>
+                                    <Label>{t("Lobby 名称")}</Label>
                                     <Input variant="secondary" value={schedule.name ?? ""}
                                            onChange={e => onChange({...schedule, name: e.target.value})}/>
                                 </TextField>
@@ -415,7 +419,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                     <Switch
                                         size="sm"
                                         className="py-2"
-                                        aria-label="胜者组 Match"
+                                        aria-label={t("胜者组 Match")}
                                         isSelected={Boolean(schedule.is_winner_bracket)}
                                         onChange={(isSelected) => {
                                             onChange({
@@ -428,14 +432,14 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                             <Switch.Control>
                                                 <Switch.Thumb/>
                                             </Switch.Control>
-                                            <span className="text-sm">胜者组 Match</span>
+                                            <span className="text-sm">{t("胜者组 Match")}</span>
                                         </Switch.Content>
                                     </Switch>
                                 </div>
                             )}
                             <div className="flex gap-2 lg:col-span-2">
                                 <TextField isRequired className="w-full">
-                                    <Label>比赛时间</Label>
+                                    <Label>{t("比赛时间")}</Label>
                                     <Input
                                         type="datetime-local"
                                         variant="secondary"
@@ -462,8 +466,8 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                 <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <span className="text-sm text-default-500">Team 1 (Blue)</span>
-                                        {schedule.is_possible || schedule.team1_from_draw ? <p className="rounded-lg bg-default-200 p-3 text-sm">{possiblePairing?.team1 || schedule.team1 || schedule.team1_placeholder || "待定"}</p> : <TeamSelect
-                                            label={isTeamMode ? "选择队伍" : "选择选手"}
+                                        {schedule.is_possible || schedule.team1_from_draw ? <p className="rounded-lg bg-default-200 p-3 text-sm">{possiblePairing?.team1 || schedule.team1 || schedule.team1_placeholder || t("待定")}</p> : <TeamSelect
+                                            label={isTeamMode ? t("选择队伍") : t("选择选手")}
                                             items={participants}
                                             selectedKey={schedule.team1}
                                             onSelectionChange={(key: string) => onChange({
@@ -472,7 +476,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                             })}
                                         />}
                                         <TextField isDisabled={schedule.is_possible}>
-                                            <Label>分数</Label>
+                                            <Label>{t("分数")}</Label>
                                             <Input type="number" placeholder="0" variant="secondary"
                                                    value={schedule.team1_score?.toString() ?? ""} onChange={e => onChange({
                                                 ...schedule,
@@ -482,8 +486,8 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                     </div>
                                     <div className="flex flex-col gap-2">
                                         <span className="text-sm text-default-500">Team 2 (Red)</span>
-                                        {schedule.is_possible || schedule.team2_from_draw ? <p className="rounded-lg bg-default-200 p-3 text-sm">{possiblePairing?.team2 || schedule.team2 || schedule.team2_placeholder || "待定"}</p> : <TeamSelect
-                                            label={isTeamMode ? "选择队伍" : "选择选手"}
+                                        {schedule.is_possible || schedule.team2_from_draw ? <p className="rounded-lg bg-default-200 p-3 text-sm">{possiblePairing?.team2 || schedule.team2 || schedule.team2_placeholder || t("待定")}</p> : <TeamSelect
+                                            label={isTeamMode ? t("选择队伍") : t("选择选手")}
                                             items={participants}
                                             selectedKey={schedule.team2}
                                             onSelectionChange={(key: string) => onChange({
@@ -492,7 +496,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                             })}
                                         />}
                                         <TextField isDisabled={schedule.is_possible}>
-                                            <Label>分数</Label>
+                                            <Label>{t("分数")}</Label>
                                             <Input type="number" placeholder="0" variant="secondary"
                                                    value={schedule.team2_score?.toString() ?? ""} onChange={e => onChange({
                                                 ...schedule,
@@ -504,12 +508,12 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                             </div>
                         ) : (
                             <div className="flex flex-col gap-2">
-                                <span className="text-sm font-medium text-foreground">选手名单</span>
+                                <span className="text-sm font-medium text-foreground">{t("选手名单")}</span>
                                 <MultiSelect
                                     items={participants}
                                     selectedKeys={schedule.participants || []}
                                     onSelectionChange={(keys: string[]) => onChange({...schedule, participants: keys})}
-                                    placeholder={isTeamMode ? "添加人员" : "添加人员"}
+                                    placeholder={isTeamMode ? t("添加人员") : t("添加人员")}
                                 />
                             </div>
                         )}
@@ -517,13 +521,13 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                         {/* 3. Staff 配置 (使用 staffMembers) */}
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             <div className="flex flex-col gap-2">
-                                        <span className="text-sm font-medium text-foreground">裁判</span>
+                                        <span className="text-sm font-medium text-foreground">{t("裁判")}</span>
                                 <MultiSelect items={staffMembers.filter(m => m.referee)}
                                              selectedKeys={schedule.referee || []}
                                              onSelectionChange={(keys: string[]) => onChange({...schedule, referee: keys})}/>
                             </div>
                             <div className="flex flex-col gap-2">
-                                        <span className="text-sm font-medium text-foreground">解说</span>
+                                        <span className="text-sm font-medium text-foreground">{t("解说")}</span>
                                 <MultiSelect items={staffMembers.filter(m => m.commentator)}
                                              selectedKeys={schedule.commentators || []}
                                              onSelectionChange={(keys: string[]) => onChange({
@@ -532,7 +536,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                              })}/>
                             </div>
                             <div className="flex flex-col gap-2">
-                                        <span className="text-sm font-medium text-foreground">直播</span>
+                                        <span className="text-sm font-medium text-foreground">{t("直播")}</span>
                                 <MultiSelect items={staffMembers.filter(m => m.streamer)}
                                              selectedKeys={schedule.streamer || []}
                                              onSelectionChange={(keys: string[]) => onChange({
@@ -544,18 +548,18 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
 
                         {/* 4. 链接管理 ... (保持不变) */}
                         <div className="flex flex-col gap-2">
-                            <span className="text-sm font-medium text-foreground">比赛链接</span>
-                            <span className="text-xs text-default-500">仅支持 osu! MP 房间链接，不支持谱面链接。保存草稿后会自动同步当前轮次的 MP 成绩；启用结果公开控制的轮次需在统计管理中确认公开。</span>
+                            <span className="text-sm font-medium text-foreground">{t("比赛链接")}</span>
+                            <span className="text-xs text-default-500">{t("仅支持 osu! MP 房间链接，不支持谱面链接。保存草稿后会自动同步当前轮次的 MP 成绩；启用结果公开控制的轮次需在统计管理中确认公开。")}</span>
                             {matchUrls.map((url: string, i: number) => (
                                 <div key={i} className="flex items-center gap-2">
                                     <TextField className="flex-1" isInvalid={!!getMatchUrlError(url)}>
-                                        <Input aria-label={`MP 链接 ${i + 1}`} variant="secondary" value={url} placeholder="https://osu.ppy.sh/community/matches/..."
+                                        <Input aria-label={t("MP 链接 {0}", i + 1)} variant="secondary" value={url} placeholder="https://osu.ppy.sh/community/matches/..."
                                                onChange={e => {
                                                 const newUrls = [...matchUrls];
                                                 newUrls[i] = e.target.value;
                                                 onChange({...schedule, match_url: newUrls});
                                                }}/>
-                                        <FieldError>{getMatchUrlError(url)}</FieldError>
+                                        <FieldError>{t(getMatchUrlError(url))}</FieldError>
                                     </TextField>
                                     {i === matchUrls.length - 1 ? (
                                         <Button isIconOnly className="shrink-0" size="sm" variant="secondary" onPress={() => onChange({
@@ -575,7 +579,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                         <div className="flex justify-end pt-4">
                             <Button onPress={onDelete}  variant="danger">
                                 <TrashIcon/>
-                                <span>{schedule.is_possible ? "删除这场所有可能对阵" : "删除此赛程"}</span>
+                                <span>{schedule.is_possible ? t("删除这场所有可能对阵") : t("删除此赛程")}</span>
                             </Button>
                         </div>
                     </div>
@@ -594,6 +598,7 @@ const TeamSelect = ({items, selectedKey, onSelectionChange, label}: {
     onSelectionChange: (key: string) => void;
     label: string;
 }) => {
+    const t = useTranslations();
     const [inputValue, setInputValue] = useState("");
     const {contains} = useFilter({sensitivity: 'base'});
     const filteredItems = items.filter((item) => contains(item.name, inputValue));
@@ -615,7 +620,7 @@ const TeamSelect = ({items, selectedKey, onSelectionChange, label}: {
 
     return (
         <Autocomplete
-            aria-label={label}
+            aria-label={t(label)}
             className="w-full"
             variant="secondary"
             value={selectedKey || null}
@@ -626,7 +631,7 @@ const TeamSelect = ({items, selectedKey, onSelectionChange, label}: {
             }}
             selectionMode="single"
         >
-            <Label>{label}</Label>
+            <Label>{t(label)}</Label>
             <Autocomplete.Trigger>
                 <Autocomplete.Value>
                     {({defaultChildren, isPlaceholder, state}) => {
@@ -658,11 +663,11 @@ const TeamSelect = ({items, selectedKey, onSelectionChange, label}: {
                     <SearchField autoFocus name="team-search" variant="secondary">
                         <SearchField.Group>
                             <SearchField.SearchIcon/>
-                            <SearchField.Input placeholder={`搜索${label}...`}/>
+                            <SearchField.Input placeholder={t("搜索{0}...", t(label))}/>
                             <SearchField.ClearButton/>
                         </SearchField.Group>
                     </SearchField>
-                    <ListBox renderEmptyState={() => <EmptyState>没有匹配项</EmptyState>}>
+                    <ListBox renderEmptyState={() => <EmptyState>{t("没有匹配项")}</EmptyState>}>
                         {filteredItems.map((item) => (
                             <ListBox.Item key={item.name} id={item.name} textValue={item.name}>
                                 <Avatar size="sm">
@@ -671,7 +676,7 @@ const TeamSelect = ({items, selectedKey, onSelectionChange, label}: {
                                 </Avatar>
                                 <div className="flex flex-col">
                                     <Label>{item.name}</Label>
-                                    <Description>{"uid" in item ? `#${item.uid}` : "队伍"}</Description>
+                                    <Description>{"uid" in item ? `#${item.uid}` : t("队伍")}</Description>
                                 </div>
                                 <ListBox.ItemIndicator/>
                             </ListBox.Item>
@@ -691,6 +696,7 @@ const MultiSelect = ({items, selectedKeys, onSelectionChange, placeholder = "添
     onSelectionChange: (keys: string[]) => void;
     placeholder?: string;
 }) => {
+    const t = useTranslations();
     const [inputVal, setInputVal] = useState("");
     const [isOpen, setIsOpen] = useState(false);
 
@@ -732,7 +738,7 @@ const MultiSelect = ({items, selectedKeys, onSelectionChange, placeholder = "添
                                 type="button"
                                 className="text-foreground/70 transition-opacity hover:opacity-70"
                                 onClick={() => onSelectionChange(selectedKeys.filter((k: string) => k !== key))}
-                                aria-label={`移除 ${key}`}
+                                aria-label={t("移除 {0}", key)}
                             >
                                 ×
                             </button>
@@ -757,7 +763,7 @@ const MultiSelect = ({items, selectedKeys, onSelectionChange, placeholder = "添
             >
                 <Autocomplete.Trigger className="flex min-h-8 w-full items-center justify-between gap-2 border-none bg-transparent px-2 py-1.5 shadow-none data-[hover=true]:bg-transparent data-[focus-visible=true]:ring-0 dark:bg-transparent">
                     <Autocomplete.Value className="flex-1">
-                        {() => <span className="flex min-h-5 items-center text-sm text-default-400">{placeholder}</span>}
+                        {() => <span className="flex min-h-5 items-center text-sm text-default-400">{t(placeholder)}</span>}
                     </Autocomplete.Value>
                     <Autocomplete.Indicator className="shrink-0 text-lg text-default-500"/>
                 </Autocomplete.Trigger>
@@ -766,11 +772,11 @@ const MultiSelect = ({items, selectedKeys, onSelectionChange, placeholder = "添
                         <SearchField autoFocus name="multi-select-search" variant="secondary">
                             <SearchField.Group>
                                 <SearchField.SearchIcon/>
-                                <SearchField.Input placeholder={placeholder}/>
+                                <SearchField.Input placeholder={t(placeholder)}/>
                                 <SearchField.ClearButton/>
                             </SearchField.Group>
                         </SearchField>
-                        <ListBox renderEmptyState={() => <EmptyState>没有匹配项</EmptyState>}>
+                        <ListBox renderEmptyState={() => <EmptyState>{t("没有匹配项")}</EmptyState>}>
                             {filteredItems.map((item) => (
                                 <ListBox.Item key={item.name} id={item.name} textValue={item.name}>
                                     <Avatar size="sm">
@@ -779,7 +785,7 @@ const MultiSelect = ({items, selectedKeys, onSelectionChange, placeholder = "添
                                     </Avatar>
                                     <div className="flex flex-col">
                                         <Label>{item.name}</Label>
-                                        <Description>{"uid" in item ? `#${item.uid}` : "队伍"}</Description>
+                                        <Description>{"uid" in item ? `#${item.uid}` : t("队伍")}</Description>
                                     </div>
                                     <ListBox.ItemIndicator/>
                                 </ListBox.Item>

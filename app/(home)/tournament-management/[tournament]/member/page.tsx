@@ -1,4 +1,5 @@
 "use client";
+import {useTranslations} from "@/components/language";
 
 import {MemberEditorSkeleton} from "@/components/page_skeleton";
 import React, {type Key, useContext, useEffect, useState} from "react";
@@ -57,6 +58,7 @@ const UserIcon = () => (
     </svg>);
 
 export default function EditMemberPage(props: { params: Promise<{ tournament: string }> }) {
+    const t = useTranslations();
     const params = React.use(props.params);
     const currentUser = useContext(CurrentUserContext);
     const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayers>({players: []});
@@ -111,7 +113,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
             );
             if (res.ok) {
                 const data = await res.json();
-                alert(`刷新成功：已更新 ${data.updated} / ${data.total} 名成员资料（含昵称和游戏数据）`);
+                alert(t("刷新成功：已更新 {0} / {1} 名成员资料（含昵称和游戏数据）", data.updated, data.total));
                 const updated = await getPlayers(tournamentName);
                 const profilesByUid = new Map(updated.players.map(member => [member.uid, member]));
                 setTournamentPlayers(current => ({
@@ -132,7 +134,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                 alert(await res.text());
             }
         } catch (e) {
-            alert('刷新失败，请检查网络');
+            alert(t("刷新失败，请检查网络"));
         } finally {
             setIsRefreshing(false);
         }
@@ -150,10 +152,10 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
             if (res.status != 200) {
                 alert(await res.text());
             } else {
-                alert('保存成功');
+                alert(t("保存成功"));
             }
         } catch (e) {
-            alert('保存失败，请检查网络');
+            alert(t("保存失败，请检查网络"));
         } finally {
             setIsSaving(false);
         }
@@ -168,9 +170,9 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                 <div className="flex flex-col gap-2">
                     <ManagementBackLink tournament={tournament_abbr}/>
                     <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
-                        <UserIcon/> 成员管理
+                        <UserIcon/> {t("成员管理")}
                     </h1>
-                    <p className="text-default-500 mt-1">管理各职位成员权限及查看申请列表</p>
+                    <p className="text-default-500 mt-1">{t("管理各职位成员权限及查看申请列表")}</p>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -179,12 +181,12 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                         isPending={isRefreshing}
                         onPress={handleRefreshStats}
                     >
-                        {isRefreshing ? "刷新中..." : "刷新成员资料"}
+                        {isRefreshing ? t("刷新中...") : t("刷新成员资料")}
                     </Button>
                     <Modal state={modalState}>
                         <Modal.Trigger className="relative inline-flex">
                             <Button variant="secondary">
-                                查看申请列表
+                                {t("查看申请列表")}
                             </Button>
                             {registrationInfo.length > 0 && (
                                 <span className="absolute -right-2 -top-2 flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-xs font-semibold text-white">
@@ -198,10 +200,10 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                                     {({close}) => (
                                         <>
                                             <Modal.Header>
-                                                <Modal.Heading>Staff 申请 ({registrationInfo.length})</Modal.Heading>
+                                                <Modal.Heading>{t("Staff 申请 (")}{registrationInfo.length})</Modal.Heading>
                                             </Modal.Header>
                                             <Modal.Body>
-                                                {applicationError && <p role="alert" className="mb-4 text-sm text-danger">{applicationError}</p>}
+                                                {applicationError && <p role="alert" className="mb-4 text-sm text-danger">{t.feedback(applicationError)}</p>}
                                                 {isLoading ? <StaffApplicationsSkeleton/> : <StaffApplications applications={registrationInfo}/>}
 
                                             </Modal.Body>
@@ -211,8 +213,8 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                                                     try {setRegistrationInfo(await getRegistrationInfo(tournamentName)); setApplicationError("");}
                                                     catch (error) {setApplicationError(error instanceof Error ? error.message : "加载申请失败");}
                                                     finally {setIsLoading(false);}
-                                                }}>刷新申请</Button>
-                                                <Button variant="ghost" className="text-danger" onPress={close}>关闭</Button>
+                                                }}>{t("刷新申请")}</Button>
+                                                <Button variant="ghost" className="text-danger" onPress={close}>{t("关闭")}</Button>
                                             </Modal.Footer>
                                         </>
                                     )}
@@ -233,7 +235,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                         <Tabs.List aria-label="Role Management" className="w-max min-w-full">
                             {ROLES.map((role) => (
                                 <Tabs.Tab key={role.key} id={role.key} className="whitespace-nowrap">
-                                    {role.label}
+                                    {t(role.label)}
                                     <Tabs.Indicator />
                                 </Tabs.Tab>
                             ))}
@@ -264,7 +266,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                 className="border border-default-200 dark:border-white/10 bg-background/90 dark:bg-zinc-900/90 backdrop-blur-md shadow-2xl">
                 <Card.Content className="flex flex-row items-center justify-between px-6 py-4">
                     <div className="text-default-500 text-sm">
-                        * 修改后请务必点击保存
+                        {t("* 修改后请务必点击保存")}
                     </div>
                     <Button
                         size="lg"
@@ -275,7 +277,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                     >
                         <span className="flex items-center gap-2">
                             {!isSaving && <SaveIcon/>}
-                            <span>{isSaving ? "正在保存..." : "保存所有更改"}</span>
+                            <span>{isSaving ? t("正在保存...") : t("保存所有更改")}</span>
                         </span>
                     </Button>
                 </Card.Content>
@@ -295,11 +297,12 @@ const RoleManagementSection = ({
                                    currentUid,
                                    tournamentName
                                }: any) => {
+    const t = useTranslations();
 
     const removeMember = (index: number) => {
         const member = players[index];
         if (roleKey === 'host' && member.uid === currentUid) {
-            alert('无法移除自己的主办权限');
+            alert(t("无法移除自己的主办权限"));
             return;
         }
         const updatedMembers = [...players];
@@ -319,10 +322,10 @@ const RoleManagementSection = ({
                 <div>
                     {/* 修复：文字颜色改为 text-foreground (自动黑白) */}
                     <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-                        {roleLabel}
+                        {t(roleLabel)}
                                 <span className="text-default-400 text-lg font-normal">({currentMembers.length})</span>
                     </h2>
-                    <p className="text-default-400 text-sm mt-1">管理拥有此职位的用户，或添加新成员。</p>
+                    <p className="text-default-400 text-sm mt-1">{t("管理拥有此职位的用户，或添加新成员。")}</p>
                 </div>
 
                 <AddMember
@@ -365,7 +368,7 @@ const RoleManagementSection = ({
                     <div
                         className="w-full flex flex-col items-center justify-center py-12 text-default-400 border-2 border-dashed border-default-200 dark:border-white/5 rounded-xl bg-default-50 dark:bg-white/5">
                         <span className="text-4xl mb-2 opacity-50">∅</span>
-                        <span>暂无 {roleLabel.split(' ')[0]}</span>
+                        <span>{t("暂无")} {t(roleLabel.split(' ')[0])}</span>
                     </div>
                 )}
             </div>
@@ -381,6 +384,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
     tournamentName: string;
     position: typeof ROLES[number]["key"];
 }) => {
+    const t = useTranslations();
     const [fieldState, setFieldState] = useState<{ selectedKey: string | null, inputValue: string }>({
         selectedKey: null,
         inputValue: "",
@@ -414,7 +418,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
     const handleAddMember = async () => {
         const query = (fieldState.selectedKey ?? fieldState.inputValue).trim();
         if (!query) {
-            alert('请输入 UID 或用户名');
+            alert(t("请输入 UID 或用户名"));
             return;
         }
 
@@ -422,7 +426,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
             const existing = members.find(member => member.uid === uid);
             if (existing?.[position]) {
                 const label = ROLES.find(role => role.key === position)?.label;
-                alert(`该用户（${existing.name}，UID ${uid}）已经是${label}`);
+                alert(t("该用户（{0}，UID {1}）已经是{2}", existing.name, uid, t(label)));
                 return;
             }
             setMembers(current => ({
@@ -443,7 +447,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
         try {
             const res = await fetch(`${siteConfig.backend_url}/api/user?uid=${encodeURIComponent(query)}&tournament_name=${encodeURIComponent(tournamentName)}`);
             if (!res.ok) {
-                alert("用户不存在或查询失败，请检查 UID 或用户名");
+                alert(t("用户不存在或查询失败，请检查 UID 或用户名"));
                 return;
             }
             const data = await res.json();
@@ -473,7 +477,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
             };
             assignRole(data.id, newMember);
         } catch (e) {
-            alert('添加失败：用户不存在或网络错误');
+            alert(t("添加失败：用户不存在或网络错误"));
         } finally {
             setIsAdding(false);
         }
@@ -483,7 +487,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
         <div
             className="flex gap-2 w-full md:w-auto items-center bg-default-100 dark:bg-zinc-900/50 p-1.5 rounded-lg border border-default-200 dark:border-white/5">
             <ComboBox
-                aria-label="成员搜索框"
+                aria-label={t("成员搜索框")}
                 allowsCustomValue
                 allowsEmptyCollection
                 className="w-full md:w-72"
@@ -494,14 +498,14 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
                 onSelectionChange={onSelectionChange}
                 variant="secondary"
             >
-                <Label>添加成员</Label>
+                <Label>{t("添加成员")}</Label>
                 <ComboBox.InputGroup>
-                    <Input name="member-search" placeholder="输入成员 UID 或用户名" />
+                    <Input name="member-search" placeholder={t("输入成员 UID 或用户名")} />
                     <ComboBox.Trigger />
                 </ComboBox.InputGroup>
                 <ComboBox.Popover>
                     <ListBox renderEmptyState={() => (
-                        <EmptyState>没有匹配成员，可点击“添加”查询此 UID 或用户名</EmptyState>
+                        <EmptyState>{t("没有匹配成员，可点击“添加”查询此 UID 或用户名")}</EmptyState>
                     )}>
                         {filteredMembers.map((member: Player) => (
                             <ListBox.Item key={member.uid} id={member.uid.toString()} textValue={member.uid.toString()}>
@@ -526,7 +530,7 @@ const AddMember = ({members, setMembers, tournamentName, position}: {
                 isPending={isAdding}
                 className="font-bold px-6"
             >
-                添加
+                {t("添加")}
             </Button>
         </div>
     )
