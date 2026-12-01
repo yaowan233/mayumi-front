@@ -35,12 +35,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
         icons: {
             icon: [
-                {url: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48"},
-                {url: "/icon1.png?v=2", sizes: "96x96", type: "image/png"},
-                {url: "/icon0.svg?v=2", sizes: "any", type: "image/svg+xml"},
+                {url: "/favicon.ico?v=3", sizes: "16x16 32x32 48x48"},
+                {url: "/icon1.png?v=3", sizes: "96x96", type: "image/png"},
+                {url: "/icon0.svg?v=3", sizes: "any", type: "image/svg+xml"},
             ],
-            apple: {url: "/apple-icon.png?v=2", sizes: "180x180", type: "image/png"},
+            apple: {url: "/apple-icon.png?v=3", sizes: "180x180", type: "image/png"},
         },
+        other: {"yandex-tableau-widget": "logo=/tableau-logo.png, color=#006FEE"},
 
         // OpenGraph (Discord/QQ 分享预览)
         openGraph: {
@@ -84,6 +85,9 @@ export default async function RootLayout({
     const t = await getTranslations();
     return (
         <html lang={locale} suppressHydrationWarning>
+            <head>
+                <link rel="yandex-tableau-widget" href="/tableau.json"/>
+            </head>
             <body
                 className={clsx(
                     "min-h-screen bg-background text-foreground font-sans antialiased",

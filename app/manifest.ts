@@ -13,12 +13,12 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       {
         // 这里的路径指向 public 文件夹
-        src: '/web-app-manifest-192x192.png?v=2',
+        src: '/web-app-manifest-192x192.png?v=3',
         sizes: '192x192',
         type: 'image/png',
       },
       {
-        src: '/web-app-manifest-512x512.png?v=2',
+        src: '/web-app-manifest-512x512.png?v=3',
         sizes: '512x512',
         type: 'image/png',
       },
