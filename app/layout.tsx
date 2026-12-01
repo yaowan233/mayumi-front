@@ -33,12 +33,13 @@ export async function generateMetadata(): Promise<Metadata> {
             },
         ],
 
-        // 图标设置
-        // Next.js 会自动识别 app/favicon.ico 和 app/icon.png
-        // 这里显式声明是为了保险
         icons: {
-            icon: "/favicon.ico",
-            apple: "/apple-icon.png", // 对应你 public 或 app 下的文件
+            icon: [
+                {url: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48"},
+                {url: "/icon1.png?v=2", sizes: "96x96", type: "image/png"},
+                {url: "/icon0.svg?v=2", sizes: "any", type: "image/svg+xml"},
+            ],
+            apple: {url: "/apple-icon.png?v=2", sizes: "180x180", type: "image/png"},
         },
 
         // OpenGraph (Discord/QQ 分享预览)
