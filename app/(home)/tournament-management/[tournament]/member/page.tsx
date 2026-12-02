@@ -2,7 +2,7 @@
 import {useTranslations} from "@/components/language";
 
 import {MemberEditorSkeleton} from "@/components/page_skeleton";
-import React, {type Key, useContext, useEffect, useState} from "react";
+import React, {type Key, useContext, useEffect, useRef, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
 import {
     Avatar,
@@ -63,9 +63,11 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
     const currentUser = useContext(CurrentUserContext);
     const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayers>({players: []});
     const [registrationInfo, setRegistrationInfo] = useState<StaffApplication[]>([]);
+    const completedRevisions = useRef(new Set<string>());
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isRefreshingApplications, setIsRefreshingApplications] = useState(false);
 
     const modalState = useOverlayState();
     const tournament_abbr = decodeURIComponent(params.tournament);
@@ -73,6 +75,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
     const players = tournamentPlayers.players || [];
     const teams = tournamentPlayers.groups;
     const [applicationError, setApplicationError] = useState("");
+    const [acceptedMember, setAcceptedMember] = useState("");
     const openApplications = modalState.open;
 
     useEffect(() => {
@@ -92,7 +95,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                         getRegistrationInfo(managedTournamentName)
                     ]);
                     setTournamentPlayers(data);
-                    setRegistrationInfo(regInfo);
+                    setRegistrationInfo(regInfo.filter(item => !item.revision || !completedRevisions.current.has(item.revision)));
                     setApplicationError("");
                 } catch (error) {
                     setApplicationError(error instanceof Error ? error.message : "加载申请失败，请重试");
@@ -103,6 +106,43 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
         };
         fetchData();
     }, [currentUser, tournament_abbr]);
+
+    const completeApplication = async (application: StaffApplication, positions?: string[]) => {
+        if (!application.revision || !application.uid) throw new Error("请刷新申请后重试");
+        setAcceptedMember("");
+        const query = new URLSearchParams({tournament_name: tournamentName});
+        if (!positions) query.set("revision", application.revision);
+        const endpoint = `${siteConfig.backend_url}/api/staff-applications/${application.uid}`;
+        let response: Response;
+        try {
+            response = positions ? await fetch(`${endpoint}/accept?${query}`, {
+                method: "POST", credentials: "include", headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({revision: application.revision, roles: positions}),
+            }) : await fetch(`${endpoint}?${query}`, {method: "DELETE", credentials: "include"});
+        } catch {
+            throw new Error("处理失败，请重试");
+        }
+        if (response.status === 409) throw new Error("申请已更新或已处理，请刷新后重新查看");
+        if (response.status === 401 || response.status === 403) throw new Error("请登录具有管理权限的账号后重试");
+        if (positions && response.status === 422) {
+            const error = await response.json();
+            throw new Error(typeof error.detail === "string" ? error.detail : "处理失败，请重试");
+        }
+        if (response.status !== (positions ? 200 : 204)) throw new Error("处理失败，请重试");
+        if (positions) {
+            const member: Player = await response.json();
+            const granted = Object.fromEntries(positions.map(position => [position, true]));
+            setTournamentPlayers(current => ({
+                ...current,
+                players: current.players.some(item => item.uid === member.uid)
+                    ? current.players.map(item => item.uid === member.uid ? {...item, ...granted} : item)
+                    : [...current.players, member],
+            }));
+            setAcceptedMember(member.name);
+        }
+        completedRevisions.current.add(application.revision);
+        setRegistrationInfo(current => current.filter(item => item.revision !== application.revision));
+    };
 
     const handleRefreshStats = async () => {
         setIsRefreshing(true);
@@ -184,35 +224,38 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                         {isRefreshing ? t("刷新中...") : t("刷新成员资料")}
                     </Button>
                     <Modal state={modalState}>
-                        <Modal.Trigger className="relative inline-flex">
-                            <Button variant="secondary">
-                                {t("查看申请列表")}
-                            </Button>
+                        <Button variant="secondary">
+                            {t("查看申请列表")}
                             {registrationInfo.length > 0 && (
-                                <span className="absolute -right-2 -top-2 flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-xs font-semibold text-white">
+                                <span className="rounded-full bg-primary/10 px-1.5 text-xs font-semibold tabular-nums text-primary">
                                     {registrationInfo.length}
                                 </span>
                             )}
-                        </Modal.Trigger>
+                        </Button>
                         <Modal.Backdrop>
-                            <Modal.Container size="cover" scroll="inside">
-                                <Modal.Dialog>
+                            <Modal.Container size="lg" scroll="inside">
+                                <Modal.Dialog className="sm:w-[min(56rem,calc(100vw-5rem))] sm:max-w-none">
                                     {({close}) => (
                                         <>
                                             <Modal.Header>
-                                                <Modal.Heading>{t("Staff 申请 (")}{registrationInfo.length})</Modal.Heading>
+                                                <Modal.Heading>{t("工作人员申请")}</Modal.Heading>
                                             </Modal.Header>
                                             <Modal.Body>
+                                                {acceptedMember && <p role="status" className="mb-3 text-sm font-semibold text-success">{t("已将 {0} 加入对应职位", acceptedMember)}</p>}
                                                 {applicationError && <p role="alert" className="mb-4 text-sm text-danger">{t.feedback(applicationError)}</p>}
-                                                {isLoading ? <StaffApplicationsSkeleton/> : <StaffApplications applications={registrationInfo}/>}
-
+                                                {(isLoading || currentUser?.isLoading) && !registrationInfo.length ? <StaffApplicationsSkeleton/> :
+                                                    (!applicationError || registrationInfo.length > 0) && <StaffApplications applications={registrationInfo} onComplete={completeApplication}/>}
                                             </Modal.Body>
                                             <Modal.Footer>
-                                                <Button variant="secondary" isPending={isLoading} onPress={async () => {
-                                                    setIsLoading(true);
-                                                    try {setRegistrationInfo(await getRegistrationInfo(tournamentName)); setApplicationError("");}
+                                                <Button variant="secondary" isPending={isLoading || isRefreshingApplications} onPress={async () => {
+                                                    setIsRefreshingApplications(true);
+                                                    try {
+                                                        const items = await getRegistrationInfo(tournamentName);
+                                                        setRegistrationInfo(items.filter(item => !item.revision || !completedRevisions.current.has(item.revision)));
+                                                        setApplicationError("");
+                                                    }
                                                     catch (error) {setApplicationError(error instanceof Error ? error.message : "加载申请失败");}
-                                                    finally {setIsLoading(false);}
+                                                    finally {setIsRefreshingApplications(false);}
                                                 }}>{t("刷新申请")}</Button>
                                                 <Button variant="ghost" className="text-danger" onPress={close}>{t("关闭")}</Button>
                                             </Modal.Footer>
