@@ -89,6 +89,31 @@ test('round tab switches immediately from already loaded data without waiting fo
     assert.equal(h.navigations.some(navigation => navigation.type === 'server'), false);
 });
 
+test('slow scores keep played rounds and pool statistics interactive', async () => {
+    const h = await harness();
+    const props = {roundInfo: [round], stats: [{stage_name: round.stage_name, score_max: 10}],
+        stage, scores: [], players, resources: {scores: 'loading'}};
+    let tree = h.render(h.StatsComp, props);
+    assert.ok(elements(tree, node => node.type === Tabs.Tab && node.props.id === round.stage_name).length);
+    assert.equal(elements(tree, node => node.type === h.MapScoresGrid).length, 0);
+    elements(tree, node => node.type === Tabs && node.props.selectedKey === 'maps')[0].props.onSelectionChange('stats');
+    tree = h.render(h.StatsComp, {...props, resources: {scores: new Error('Score service unavailable')}});
+    assert.match(content(tree), /图池数据统计/);
+    assert.doesNotMatch(content(tree), /Score service unavailable/);
+});
+
+test('a deep-linked round waits for evidence of scores without showing the wrong round', async () => {
+    const h = await harness();
+    h.searchParams.set('stage', 'Final');
+    const props = {roundInfo: [round, {...round, stage_name: 'Final'}], stats: [{stage_name: round.stage_name, score_max: 10}],
+        stage, scores: [], players, resources: {scores: 'loading'}};
+    const pending = h.render(h.StatsComp, props);
+    assert.equal(elements(pending, node => node.type === h.MapScoresGrid).length, 0);
+    assert.doesNotMatch(content(pending), /暂无统计数据/);
+    const ready = h.render(h.StatsComp, {...props, scores: [{stage_name: 'Final'}], resources: {}});
+    assert.equal(elements(ready, node => node.type === h.MapScoresGrid)[0].props.round.stage_name, 'Final');
+});
+
 test('available map ranking rows remain visible while MP association data is loading', async () => {
     const h = await harness({contextResult: {isLoading: true}});
     const props = {roundInfo: [round], stats: [], stage, scores, players, teams};

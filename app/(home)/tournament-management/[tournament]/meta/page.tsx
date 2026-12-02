@@ -23,14 +23,13 @@ const EditIcon = () => (
 export default function EditTournamentMetaPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournamentName = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
     const [isLoadingData, setIsLoadingData] = useState(true);
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
     const [errMsg, setErrMsg] = useState('');
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
     const [canPublish, setCanPublish] = useState(false);
     const [isApproved, setIsApproved] = useState(false);
 
@@ -69,12 +68,12 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
             if (currentUser?.isLoading) return;
             if (currentUser?.currentUser?.uid) {
                 try {
-                    const managedTournament = await resolveManagedTournament(currentUser.currentUser.uid, tournament_abbr);
-                    const managedTournamentName = managedTournament?.abbreviation ?? tournament_abbr;
-                    setTournamentName(managedTournamentName);
+                    const [managedTournament, draft] = await Promise.all([
+                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
+                        getDraftSection<TournamentInfo & Record<string, unknown>>(tournamentName, "meta"),
+                    ]);
                     setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
                     setIsApproved(managedTournament?.status === "approved");
-                    const draft = await getDraftSection<TournamentInfo & Record<string, unknown>>(managedTournamentName, "meta");
                     // Older drafts can still include retired integration settings.
                     delete draft.data.challonge_api_key;
                     delete draft.data.challonge_tournament_url;
@@ -87,7 +86,7 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg('');
@@ -115,7 +114,7 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
 
             const result = await publishTournamentDraft(tournamentName, {sections: ["meta"]});
             alert(result.message);
-            if (result.new_abbr !== tournament_abbr) {
+            if (result.new_abbr !== tournamentName) {
                 router.replace(`/tournament-management/${encodeURIComponent(result.new_abbr)}/meta`);
             }
         } catch (e) {
@@ -134,9 +133,9 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
 
             <div className="flex flex-col gap-2 border-b border-default-200 dark:border-white/5 pb-6">
                 <div className="flex items-center gap-3 text-default-500 text-sm mb-1">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <span>/</span>
-                    <span>{tournament_abbr}</span>
+                    <span>{tournamentName}</span>
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <EditIcon/>

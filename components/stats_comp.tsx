@@ -65,7 +65,12 @@ const getModColor = (mod: string) => {
 
 // --- 主组件 ---
 
-export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [], ratingContext, preview = false, isTeamTournament = false}: {
+type ResourceState = Error | "loading" | undefined;
+function combinedState(...states: ResourceState[]) {
+    return states.find(state => state instanceof Error) ?? states.find(state => state === "loading");
+}
+
+export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [], ratingContext, preview = false, isTeamTournament = false, resources = {}}: {
     roundInfo: TournamentRoundInfo[],
     stats: Stats[],
     stage: Stage[],
@@ -75,23 +80,37 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
     ratingContext?: RatingMatchContext,
     preview?: boolean,
     isTeamTournament?: boolean,
+    resources?: Partial<Record<"stats" | "scores" | "stages" | "players", ResourceState>>,
 }) => {
     const t = useTranslations();
     const searchParams = useSearchParams();
     const [selectedSection, setSection] = useState<string | null>(null);
     const requestedStage = searchParams.get('stage');
-    const {visibleRounds, currentRound} = useMemo(() =>
+    const {visibleRounds, currentRound: fallbackRound} = useMemo(() =>
         getStatisticsRoundSelection(roundInfo, stats, scores, requestedStage),
     [roundInfo, stats, scores, requestedStage]);
+    const discoveryState = combinedState(resources.stats, resources.scores);
+    const waitingForRequested = discoveryState && requestedStage && requestedStage !== fallbackRound?.stage_name
+        && roundInfo.some(round => round.stage_name === requestedStage);
+    const currentRound = waitingForRequested ? undefined : fallbackRound;
     const currentStageName = currentRound?.stage_name;
     const isTeamRound = isTeamTournament && !currentRound?.is_solo_qualifier;
     const isQualifier = Boolean(currentRound?.is_lobby || currentRound?.is_solo_qualifier);
     const section = selectedSection ?? (isQualifier ? "rankings" : "maps");
+    const scorePanelState = combinedState(resources.scores, resources.stages, resources.players);
+    const panelState = section === "stats" ? resources.stats
+        : section === "rankings" && isQualifier ? resources.players : scorePanelState;
+    function feedback(state: ResourceState) {
+        if (state instanceof Error) return <p role="alert" className="p-4 text-sm text-danger">{t.feedback(state.message)}</p>;
+        if (state === "loading") return <div role="status" className="flex min-h-36 items-center justify-center"><Spinner aria-label={t("正在加载统计数据")}/></div>;
+        return null;
+    }
+    const panelFeedback = feedback(panelState);
     const rankingsTitle = isQualifier ? (isTeamRound ? "资格赛队伍排名" : "资格赛排名") : "个人排名明细";
     const contextQuery = new URLSearchParams({tournament_name: currentRound?.tournament_name ?? "", stage_name: currentStageName ?? ""});
     if (preview) contextQuery.set("preview", "true");
     const {data: fetchedContext, error: contextError, isLoading: contextLoading} = useSWR<RatingMatchContext>(
-        !ratingContext && (section === "rating" || (section === "rankings" && !isQualifier)) && currentStageName
+        !ratingContext && !scorePanelState && (section === "rating" || (section === "rankings" && !isQualifier)) && currentStageName
             ? [`${siteConfig.backend_url}/api/statistics-rating-context?${contextQuery}`, scores, stage, players, teams] as const : null,
         ([url]) => requestDraw<RatingMatchContext>(url), STATS_CACHE_OPTIONS,
     );
@@ -101,11 +120,12 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
         async ([url]) => parseLeaderboardResponse(await requestDraw<unknown>(url)), STATS_CACHE_OPTIONS,
     );
     const personalRating = useMemo(() => {
+        if (scorePanelState || (section !== "rating" && (section !== "rankings" || isQualifier))) return [];
         if (activeContext?.leaderboard) return activeContext.leaderboard;
         const maps = stage.find(item => item.stage_name === currentStageName)?.mod_bracket.flatMap(bracket =>
             bracket.maps.map((map, index) => ({map_id: map.map_id, mod: bracket.mod, number: map.number ?? index + 1}))) ?? [];
         return buildPersonalRating(scores, players ?? [], currentStageName ?? "", maps, activeContext);
-    }, [scores, players, stage, currentStageName, activeContext]);
+    }, [scores, players, stage, currentStageName, activeContext, section, isQualifier, scorePanelState]);
     const rankings = isQualifier ? qualifierLeaderboard ?? [] : personalRating;
     const rankingsLoading = isQualifier ? qualifierLoading : contextLoading;
     const rankingsError = isQualifier ? qualifierError : contextError;
@@ -154,11 +174,11 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
             </div>}
 
             {/* 2. 内容区域 */}
-            {!currentRound && (
+            {!currentRound && (feedback(roundInfo.length ? discoveryState : undefined) ?? (
                 <div role="status" className="flex min-h-[40vh] items-center justify-center px-4 text-default-400">
                     {t("暂无统计数据")}
                 </div>
-            )}
+            ))}
             {currentRound && (
                 <div
                     className="mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-6 px-4"
@@ -171,16 +191,16 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
                             <Tabs.Tab id="stats" className={STATS_TAB_CLASS}>{t("图池统计")}<Tabs.Indicator/></Tabs.Tab>
                         </Tabs.List></Tabs.ListContainer>
                     <Tabs.Panel id="rankings" className="min-w-0 !p-0 !mt-5">
-                    {section === "rankings" && <div className="flex flex-col gap-4">
+                    {section === "rankings" && (panelFeedback ?? <div className="flex flex-col gap-4">
                         <div className="flex items-center gap-3"><h2 className={STATS_HEADING_CLASS}>{t(rankingsTitle)}</h2>
                             {rankingsLoading && <Spinner size="sm" aria-label={t("正在更新排名")}/>}</div>
                         {rankingsError && <p role="alert" className="text-sm text-danger">{t.feedback(rankingsError.message)}</p>}
                         {isQualifier && rankingsLoading && rankings.length === 0 ? <Spinner aria-label={t("正在加载资格赛排名")}/>
                             : <LeaderboardPanel key={`${currentRound.stage_name}:rankings`} leaderboard={rankings} players={players} isTeamLeaderboard={isQualifier && isTeamRound} fullDetails label={rankingsTitle}/>}
-                    </div>}
+                    </div>)}
                     </Tabs.Panel>
                     <Tabs.Panel id="rating" className="min-w-0 !p-0 !mt-5">
-                    {section === "rating" && <div className="flex flex-col gap-4">
+                    {section === "rating" && (panelFeedback ?? <div className="flex flex-col gap-4">
                         <div className="flex items-center gap-3"><h2 className={STATS_HEADING_CLASS}>{t("个人 Rating 排名")}</h2>
                             {contextLoading && <Spinner size="sm" aria-label={t("正在更新 Rating")}/>}</div>
                         <details className="rounded-lg border border-default-200 bg-default-50 text-sm">
@@ -209,18 +229,18 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
                         </details>
                         {contextError && <p role="alert" className="text-sm text-danger">{t.feedback(contextError.message)}</p>}
                         <LeaderboardPanel key={currentRound.stage_name} leaderboard={personalRating} players={players}/>
-                    </div>}
+                    </div>)}
                     </Tabs.Panel>
 
                     <Tabs.Panel id="stats" className="min-w-0 !p-0 !mt-5">
-                    {section === "stats" && <div className="flex flex-col gap-4">
+                    {section === "stats" && (panelFeedback ?? <div className="flex flex-col gap-4">
                         <h2 className={STATS_HEADING_CLASS}>{t("图池数据统计")}</h2>
                         <StatsTable stats={stats} stageName={currentRound.stage_name} />
-                    </div>}
+                    </div>)}
                     </Tabs.Panel>
 
                     <Tabs.Panel id="maps" className="min-w-0 !p-0 !mt-5">
-                    {section === "maps" && <div className="flex flex-col gap-4">
+                    {section === "maps" && (panelFeedback ?? <div className="flex flex-col gap-4">
                         <h2 className={STATS_HEADING_CLASS}>{t("单图成绩排行")}</h2>
                         <MapScoresGrid
                             key={`${currentRound.stage_name}:${isTeamRound}`}
@@ -231,7 +251,7 @@ export const StatsComp = ({roundInfo, stats, stage, scores, players, teams = [],
                             teams={teams}
                             isTeamRound={isTeamRound}
                         />
-                    </div>}
+                    </div>)}
                     </Tabs.Panel>
                     </Tabs>
                 </div>

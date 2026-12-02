@@ -22,7 +22,6 @@ import {
 import {StaffApplications, StaffApplicationsSkeleton, type StaffApplication} from "@/components/staff_applications";
 import {siteConfig} from "@/config/site";
 import {Player, TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
-import {resolveManagedTournamentName} from "@/lib/tournament_management";
 import {ManagementBackLink} from "@/components/management_back_link";
 
 // --- 配置 ---
@@ -70,8 +69,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
     const [isRefreshingApplications, setIsRefreshingApplications] = useState(false);
 
     const modalState = useOverlayState();
-    const tournament_abbr = decodeURIComponent(params.tournament);
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
+    const tournamentName = decodeURIComponent(params.tournament);
     const players = tournamentPlayers.players || [];
     const teams = tournamentPlayers.groups;
     const [applicationError, setApplicationError] = useState("");
@@ -88,11 +86,9 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
             if (currentUser?.currentUser?.uid) {
                 setIsLoading(true);
                 try {
-                    const managedTournamentName = await resolveManagedTournamentName(currentUser.currentUser.uid, tournament_abbr);
-                    setTournamentName(managedTournamentName);
                     const [data, regInfo] = await Promise.all([
-                        getPlayers(managedTournamentName),
-                        getRegistrationInfo(managedTournamentName)
+                        getPlayers(tournamentName),
+                        getRegistrationInfo(tournamentName)
                     ]);
                     setTournamentPlayers(data);
                     setRegistrationInfo(regInfo.filter(item => !item.revision || !completedRevisions.current.has(item.revision)));
@@ -105,7 +101,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     const completeApplication = async (application: StaffApplication, positions?: string[]) => {
         if (!application.revision || !application.uid) throw new Error("请刷新申请后重试");
@@ -208,7 +204,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
             <div
                 className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-default-200 dark:border-white/5 pb-6">
                 <div className="flex flex-col gap-2">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                         <UserIcon/> {t("成员管理")}
                     </h1>

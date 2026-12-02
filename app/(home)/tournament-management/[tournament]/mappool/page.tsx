@@ -42,10 +42,9 @@ const TrashIcon = () => (
 export default function EditTournamentMapPoolPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournamentName = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
 
     const [isLoading, setIsLoading] = useState(true);
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
@@ -66,16 +65,14 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             if (currentUser?.isLoading) return;
             if (currentUser?.currentUser?.uid) {
                 try {
-                    const managedTournament = await resolveManagedTournament(currentUser.currentUser.uid, tournament_abbr);
-                    const managedTournamentName = managedTournament?.abbreviation ?? tournament_abbr;
-                    setTournamentName(managedTournamentName);
+                    const [managedTournament, roundDraft, mappoolDraft, metaDraft] = await Promise.all([
+                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
+                        getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds"),
+                        getDraftSection<TournamentMap[]>(tournamentName, "mappool"),
+                        getDraftSection<TournamentInfo>(tournamentName, "meta"),
+                    ]);
                     setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
                     setIsApproved(managedTournament?.status === "approved");
-                    const [roundDraft, mappoolDraft, metaDraft] = await Promise.all([
-                        getDraftSection<TournamentRoundInfo[]>(managedTournamentName, "rounds"),
-                        getDraftSection<TournamentMap[]>(managedTournamentName, "mappool"),
-                        getDraftSection<TournamentInfo>(managedTournamentName, "meta"),
-                    ]);
                     const rounds = roundDraft.data;
                     setRoundInfo(rounds);
                     setTournamentMaps(mappoolDraft.data);
@@ -90,7 +87,7 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg("");
@@ -200,9 +197,9 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 pb-32 py-8">
             <div className="flex flex-col gap-2 border-b border-default-200 pb-6 dark:border-white/5">
                 <div className="mb-1 flex items-center gap-3 text-sm text-default-500">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <span>/</span>
-                    <span>{tournament_abbr}</span>
+                    <span>{tournamentName}</span>
                 </div>
                 <h1 className="flex items-center gap-3 text-3xl font-black tracking-tight text-foreground">
                     <MapIcon/>
@@ -285,7 +282,7 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             ) : (
                 <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-default-200 py-20">
                     <p className="text-default-500">{t("暂无轮次信息，请先前往“轮次管理”添加。")}</p>
-                    <Button variant="primary" className="mt-4" onPress={() => router.push(`/tournament-management/${tournament_abbr}/round`)}>
+                    <Button variant="primary" className="mt-4" onPress={() => router.push(`/tournament-management/${tournamentName}/round`)}>
                         {t("去添加轮次")}
                     </Button>
                 </div>

@@ -54,7 +54,3 @@ export async function resolveManagedTournament(uid: number, tournamentAbbr: stri
 
     return data.find((item) => item.abbreviation === tournamentAbbr);
 }
-
-export async function resolveManagedTournamentName(uid: number, tournamentAbbr: string): Promise<string> {
-    return (await resolveManagedTournament(uid, tournamentAbbr))?.abbreviation ?? tournamentAbbr;
-}

@@ -3,7 +3,8 @@
 import clsx from "clsx";
 import NextLink from "next/link";
 import {usePathname} from "next/navigation";
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
+import {useTournamentResource} from "@/lib/use_browser_resource";
 
 import {GithubIcon, Logo} from "@/components/icons";
 import {ThemeSwitch} from "@/components/theme-switch";
@@ -15,7 +16,60 @@ import {siteConfig} from "@/config/site";
 type NavItem = {
     href: string;
     label: string;
+    resources?: readonly string[];
 };
+
+const tournamentNavResources: Record<string, readonly string[]> = {
+    "/rules": ["/api/tournament_rule"],
+    "/schedule": ["/api/schedule", "/api/players"],
+    "/participants": ["/api/players"],
+    "/mappools": ["/api/map_pools"],
+    "/staff": ["/api/staff"],
+};
+
+function WarmTournamentResource({endpoint}: {endpoint: string}) {
+    useTournamentResource(endpoint);
+    return null;
+}
+
+function NavItemLink({item, active, className, onClick}: {
+    item: NavItem;
+    active: boolean;
+    className: string;
+    onClick: React.MouseEventHandler<HTMLAnchorElement>;
+}) {
+    const t = useTranslations();
+    const [warming, setWarming] = useState(false);
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    function cancelHover() {
+        clearTimeout(timer.current);
+    }
+    useEffect(() => cancelHover, []);
+    function warm() {
+        cancelHover();
+        const connection = (navigator as Navigator & {connection?: {saveData?: boolean}}).connection;
+        if (item.resources && !active && !connection?.saveData) setWarming(true);
+    }
+    function stop() {
+        cancelHover();
+        setWarming(false);
+    }
+
+    return (
+        <NextLink href={item.href} className={className} aria-current={active ? "page" : undefined} onClick={onClick}
+            onPointerEnter={event => {
+                if (event.pointerType === "mouse" && item.resources && !active) timer.current = setTimeout(warm, 100);
+            }}
+            onPointerLeave={stop}
+            onPointerDown={event => { if (event.button === 0) warm(); }}
+            onFocus={warm}
+            onBlur={stop}>
+            {t(item.label)}
+            <NavigationFeedback/>
+            {warming && !active && item.resources?.map(endpoint => <WarmTournamentResource key={endpoint} endpoint={endpoint}/>)}
+        </NextLink>
+    );
+}
 
 const navShellClass =
     "fixed inset-x-0 top-0 z-50 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/70 dark:border-white/[0.08] dark:bg-black/85 dark:supports-[backdrop-filter]:bg-black/70";
@@ -30,22 +84,18 @@ const NavBrand = ({onClick}: { onClick?: React.MouseEventHandler<HTMLAnchorEleme
 );
 
 const DesktopNavLink = ({item, active, onClick}: { item: NavItem; active: boolean; onClick: React.MouseEventHandler<HTMLAnchorElement> }) => {
-    const t = useTranslations();
     return (
-        <NextLink
+        <NavItemLink
             className={clsx(
                 "relative rounded-md px-3 py-2 text-sm font-bold transition-[color,background-color,transform] duration-150 motion-safe:active:scale-[0.98]",
                 active
                     ? "bg-primary/15 text-primary"
                     : "text-zinc-800 hover:bg-zinc-900/[0.06] hover:text-zinc-950 dark:text-zinc-100 dark:hover:bg-white/[0.06] dark:hover:text-white"
             )}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
+            item={item}
+            active={active}
             onClick={onClick}
-        >
-            {t(item.label)}
-            <NavigationFeedback/>
-        </NextLink>
+        />
     );
 };
 
@@ -83,27 +133,23 @@ const MobileMenu = ({
     onClick: () => void;
     children?: React.ReactNode;
 }) => {
-    const t = useTranslations();
-    if (!open) return null;
-
     return (
-        <div className="menu-reveal max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-zinc-200/80 bg-white/95 px-4 py-4 shadow-2xl dark:border-white/[0.08] dark:bg-black/95 xl:hidden">
+        <div hidden={!open} className="mobile-menu menu-reveal max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-zinc-200/80 bg-white/95 px-4 py-4 shadow-2xl dark:border-white/[0.08] dark:bg-black/95 xl:hidden">
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
                 {children}
                 {items.map((item) => {
                     const active = pathname === item.href;
                     return (
-                        <NextLink
+                        <NavItemLink
                             key={item.href}
                             className={clsx(
                                 "rounded-lg px-3 py-2 text-base font-bold transition-colors",
                                 active ? "bg-primary/15 text-primary" : "text-zinc-800 hover:bg-zinc-900/[0.06] dark:text-zinc-100 dark:hover:bg-white/[0.06]"
                             )}
-                            href={item.href}
+                            item={item}
+                            active={active}
                             onClick={onClick}
-                        >
-                            {t(item.label)}
-                        </NextLink>
+                        />
                     );
                 })}
             </div>
@@ -171,6 +217,7 @@ export const TournamentNavbar = ({tournament_name}: { tournament_name: string })
     const items = siteConfig.tournamentNavItems.map((item) => ({
         ...item,
         href: `${tournamentHrefStart}${item.href}`,
+        resources: tournamentNavResources[item.href],
     }));
 
     const handleNavClick = () => setIsMenuOpen(false);
@@ -217,6 +264,7 @@ export const TournamentNavbar = ({tournament_name}: { tournament_name: string })
                     onClick={handleNavClick}
                 >
                     {t("返回首页")}
+                    <NavigationFeedback/>
                 </NextLink>
                 <div className="my-2 h-px bg-white/[0.08]"/>
                 <div className="px-3 pb-1 text-xs font-bold uppercase tracking-widest text-zinc-500">

@@ -70,9 +70,8 @@ const ScheduleIcon = () => (
 export default function SchedulerPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournamentName = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
 
     // State
     const [roundInfo, setRoundInfo] = useState<TournamentRoundInfo[]>([]);
@@ -93,17 +92,15 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             if (currentUser?.isLoading) return;
             if (currentUser?.currentUser?.uid) {
                 try {
-                    const managedTournament = await resolveManagedTournament(currentUser.currentUser.uid, tournament_abbr);
-                    const managedTournamentName = managedTournament?.abbreviation ?? tournament_abbr;
-                    setTournamentName(managedTournamentName);
+                    const [managedTournament, roundDraft, scheduleDraft, players, metaDraft] = await Promise.all([
+                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
+                        getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds"),
+                        getDraftSection<Schedule[]>(tournamentName, "schedule"),
+                        getPlayers(tournamentName),
+                        getDraftSection<TournamentInfo>(tournamentName, "meta"),
+                    ]);
                     setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
                     setIsApproved(managedTournament?.status === "approved");
-                    const [roundDraft, scheduleDraft, players, metaDraft] = await Promise.all([
-                        getDraftSection<TournamentRoundInfo[]>(managedTournamentName, "rounds"),
-                        getDraftSection<Schedule[]>(managedTournamentName, "schedule"),
-                        getPlayers(managedTournamentName),
-                        getDraftSection<TournamentInfo>(managedTournamentName, "meta"),
-                    ]);
                     const rounds = roundDraft.data;
                     setRoundInfo(rounds);
                     setScheduleInfo(scheduleDraft.data);
@@ -119,7 +116,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     // 核心逻辑修改：根据比赛类型决定下拉框显示谁
     // 1. 获取所有 Staff (裁判/解说等) - 这部分始终是人
@@ -237,9 +234,9 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
         <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8 pb-32">
             <div className="flex flex-col gap-2 border-b border-default-200 dark:border-white/5 pb-6">
                 <div className="flex items-center gap-3 text-default-500 text-sm mb-1">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <span>/</span>
-                    <span>{tournament_abbr}</span>
+                    <span>{tournamentName}</span>
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <ScheduleIcon/>
@@ -308,7 +305,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             {(currentRoundInfo?.is_lobby || isSoloRound) && (
                 <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 text-sm">
                     <p>「{selectedRound}{t("」的 MP 链接可提前填写。新增或修改链接后，比赛链接、成绩和排名会保持未公开；发布赛程不会公开这些结果。")}</p>
-                    <Link className="mt-2 inline-block font-medium text-primary" href={`/tournament-management/${encodeURIComponent(tournament_abbr)}/statistics`}>
+                    <Link className="mt-2 inline-block font-medium text-primary" href={`/tournament-management/${encodeURIComponent(tournamentName)}/statistics`}>
                         {t("前往统计管理，预览并确认公开本轮结果 →")}
                     </Link>
                 </div>

@@ -7,7 +7,6 @@ import CurrentUserContext from "@/app/user_context";
 import {TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
 import {siteConfig} from "@/config/site";
 import {useRouter} from "next/navigation";
-import {resolveManagedTournamentName} from "@/lib/tournament_management";
 import {ImageUploadField} from "@/components/image_upload_field";
 import {ManagementBackLink} from "@/components/management_back_link";
 import {
@@ -61,10 +60,9 @@ const TrashIcon = () => (
 export default function EditTeamPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournamentName = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
 
     const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayers>({players: []});
     const [isLoading, setIsLoading] = useState(true);
@@ -78,9 +76,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
             if (currentUser?.isLoading) return;
             if (currentUser?.currentUser?.uid) {
                 try {
-                    const managedTournamentName = await resolveManagedTournamentName(currentUser.currentUser.uid, tournament_abbr);
-                    setTournamentName(managedTournamentName);
-                    const data = await getPlayers(managedTournamentName);
+                    const data = await getPlayers(tournamentName);
                     setTournamentPlayers(data);
                 } finally {
                     setIsLoading(false);
@@ -88,7 +84,7 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     const handleSave = async () => {
         // --- 新增：校验逻辑 ---
@@ -147,9 +143,9 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
             {/* Header */}
             <div className="flex flex-col gap-2 border-b border-default-200 dark:border-white/5 pb-6">
                 <div className="flex items-center gap-3 text-default-500 text-sm mb-1">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <span>/</span>
-                    <span>{tournament_abbr}</span>
+                    <span>{tournamentName}</span>
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <TeamIcon/>

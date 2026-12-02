@@ -8,7 +8,6 @@ import CurrentUserContext from "@/app/user_context";
 import {Button, Card, Chip, Spinner, Tabs} from "@heroui/react";
 import { siteConfig } from "@/config/site";
 import Link from "next/link";
-import {resolveManagedTournamentName} from "@/lib/tournament_management";
 import {ManagementBackLink} from "@/components/management_back_link";
 
 // --- 图标 ---
@@ -92,9 +91,8 @@ interface StatisticsPublicationStatus {
 export default function EditStatisticsPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournamentName = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
 
     // Round Info State
     const [roundInfo, setRoundInfo] = useState<TournamentRoundInfo[]>([]);
@@ -123,9 +121,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
             if (currentUser?.isLoading) return;
             if (currentUser?.currentUser?.uid) {
                 try {
-                    const managedTournamentName = await resolveManagedTournamentName(currentUser.currentUser.uid, tournament_abbr);
-                    setTournamentName(managedTournamentName);
-                    const data = await getRoundInfo(managedTournamentName);
+                    const data = await getRoundInfo(tournamentName);
                     setRoundInfo(data);
                     if (data.length > 0) {
                         setSelectedRound(data[data.length - 1].stage_name);
@@ -138,7 +134,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     // Fetch ALL scores for the tournament (Cache)
     const fetchAllScores = useCallback(async () => {
@@ -342,9 +338,9 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
             {/* Header */}
             <div className="flex flex-col gap-2 border-b border-default-200 dark:border-white/5 pb-6">
                 <div className="flex items-center gap-3 text-default-500 text-sm mb-1">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <span>/</span>
-                    <span>{tournament_abbr}</span>
+                    <span>{tournamentName}</span>
                 </div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
                     <DataIcon />
@@ -617,7 +613,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 <div
                     className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-default-200 dark:border-white/10 rounded-xl">
                     <p className="text-default-500">{t("暂无轮次信息，请先前往“轮次管理”添加。")}</p>
-                    <Link href={`/tournament-management/${tournament_abbr}/round`} className="mt-4 no-underline"><Button variant="primary">{t("去添加轮次")}</Button></Link>
+                    <Link href={`/tournament-management/${tournamentName}/round`} className="mt-4 no-underline"><Button variant="primary">{t("去添加轮次")}</Button></Link>
                 </div>
             )}
         </div>

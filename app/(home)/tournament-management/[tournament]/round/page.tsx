@@ -36,10 +36,9 @@ const RoundIcon = () => (
 export default function EditRoundPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournamentName = decodeURIComponent(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
-    const [tournamentName, setTournamentName] = useState(tournament_abbr);
 
     const [formData, setFormData] = useState<TournamentRoundInfo[]>([]);
     const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(null);
@@ -62,18 +61,16 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
             if (currentUser?.isLoading) return;
             if (currentUser?.currentUser?.uid) {
                 try {
-                    const managedTournament = await resolveManagedTournament(currentUser.currentUser.uid, tournament_abbr);
-                    const managedTournamentName = managedTournament?.abbreviation ?? tournament_abbr;
-                    setTournamentName(managedTournamentName);
+                    const [managedTournament, roundDraft, metaDraft] = await Promise.all([
+                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
+                        getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds"),
+                        getDraftSection<TournamentInfo>(tournamentName, "meta"),
+                    ]);
                     setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
                     setIsApproved(managedTournament?.status === "approved");
-                    const [roundDraft, metaDraft] = await Promise.all([
-                        getDraftSection<TournamentRoundInfo[]>(managedTournamentName, "rounds"),
-                        getDraftSection<TournamentInfo>(managedTournamentName, "meta"),
-                    ]);
                     const data = roundDraft.data;
                     setFormData(data.length > 0 ? data : [{
-                        tournament_name: managedTournamentName,
+                        tournament_name: tournamentName,
                         stage_name: '',
                         start_time: undefined,
                         end_time: undefined,
@@ -88,7 +85,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
             }
         };
         fetchData();
-    }, [currentUser, tournament_abbr]);
+    }, [currentUser, tournamentName]);
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg('');
@@ -138,9 +135,9 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
             {/* Header: 修复边框颜色 */}
             <div className="flex flex-col gap-2 border-b border-default-200 dark:border-white/5 pb-6">
                 <div className="flex items-center gap-3 text-default-500 text-sm mb-1">
-                    <ManagementBackLink tournament={tournament_abbr}/>
+                    <ManagementBackLink tournament={tournamentName}/>
                     <span>/</span>
-                    <span>{tournament_abbr}</span>
+                    <span>{tournamentName}</span>
                 </div>
                 {/* 修复：text-white -> text-foreground */}
                 <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">

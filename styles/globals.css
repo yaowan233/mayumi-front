@@ -74,6 +74,33 @@ details[open] > :not(summary) {
     animation: navigation-pulse 900ms ease-in-out 120ms infinite;
 }
 
+/* Keep the pending link mounted in the closed menu and draw its feedback on the navbar. */
+.mobile-menu .navigation-feedback {
+    display: none;
+}
+
+@media (width < 80rem) {
+    nav:has(.mobile-menu .navigation-feedback[data-pending="true"])::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 2px;
+        pointer-events: none;
+        background: var(--accent);
+        opacity: 0;
+        animation: navigation-pulse 900ms ease-in-out 120ms infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        nav:has(.mobile-menu .navigation-feedback[data-pending="true"])::after {
+            animation: show-navigation-feedback 1ms step-end 120ms forwards !important;
+        }
+    }
+}
+
+@keyframes show-navigation-feedback {
+    to { opacity: 1; }
+}
+
 .ranking-table tbody td {
     transition: box-shadow var(--motion-fast) ease-out;
 }

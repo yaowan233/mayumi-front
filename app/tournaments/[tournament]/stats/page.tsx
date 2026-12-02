@@ -24,10 +24,8 @@ function StatisticsContent() {
     const stages = useTournamentResource<Stage[]>("/api/map_pools");
     const scores = useTournamentResource<Score[]>("/api/scores", query);
     const players = useTournamentResource<TournamentPlayers>("/api/players");
-    const requests = [stats, rounds, stages, scores, players];
-    const error = requests.find(request => request.error)?.error;
-    if (error) return <TournamentLoadError error={error.message}/>;
-    if (requests.some(request => request.isLoading)) return <StatsSkeleton/>;
+    if (rounds.error && !rounds.data) return <TournamentLoadError error={rounds.error.message}/>;
+    if (!rounds.data && rounds.isLoading) return <StatsSkeleton/>;
 
     return <StatsComp
         stats={stats.data ?? []}
@@ -38,7 +36,16 @@ function StatisticsContent() {
         teams={players.data?.groups ?? []}
         isTeamTournament={Array.isArray(players.data?.groups)}
         preview={preview}
+        resources={{
+            stats: resourceState(stats), stages: resourceState(stages),
+            scores: resourceState(scores), players: resourceState(players),
+        }}
     />;
+}
+
+function resourceState(resource: {data?: unknown; isLoading: boolean; error?: Error}) {
+    if (resource.data !== undefined) return;
+    return resource.error ?? (resource.isLoading ? "loading" as const : undefined);
 }
 
 interface Stats {
