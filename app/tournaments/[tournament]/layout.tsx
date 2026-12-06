@@ -1,8 +1,8 @@
 "use client";
 
-import {useParams} from "next/navigation";
 import {TournamentNavbar} from "@/components/navbar";
 import {PageContent} from "@/components/page-content";
+import {useTournamentName} from "@/lib/use_browser_resource";
 import {useTournamentInfo} from "@/lib/tournament_info";
 import {normalizeTournamentThemeColor} from "@/components/tournament_theme";
 
@@ -11,7 +11,7 @@ export default function HomeLayout({
                                          }: {
     children: React.ReactNode
 }) {
-    const {tournament} = useParams<{tournament: string}>();
+    const tournament = useTournamentName();
     const {data} = useTournamentInfo();
     const themeColor = data ? normalizeTournamentThemeColor(data.theme_color) : undefined;
     const themeStyle = themeColor

@@ -1,4 +1,5 @@
 'use client'
+import {tournamentPath} from "@/lib/tournament_routes";
 import Image from "next/image";
 import {title} from "@/components/primitives";
 import {useState} from "react";
@@ -23,7 +24,7 @@ export const TournamentComponent = (tournament: Tournament) => {
     const handleMouseLeave = () => {
         setIsHovered(false);
     };
-    let tournament_href = "/tournaments/" + tournament
+    const tournament_href = `${tournamentPath(tournament.abbreviation)}/home`;
     return (
         <Link
             key={tournament.name}

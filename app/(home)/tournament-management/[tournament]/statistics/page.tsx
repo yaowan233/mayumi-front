@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam, tournamentPath, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
@@ -91,7 +92,7 @@ interface StatisticsPublicationStatus {
 export default function EditStatisticsPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
 
     // Round Info State
@@ -324,7 +325,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
         if (!selectedRound) return;
         const query = new URLSearchParams({preview: "1", stage: selectedRound});
         window.open(
-            `/tournaments/${encodeURIComponent(tournamentName)}/stats?${query}`,
+            `${tournamentPath(tournamentName)}/stats?${query}`,
             "_blank",
             "noopener,noreferrer",
         );
@@ -613,7 +614,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 <div
                     className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-default-200 dark:border-white/10 rounded-xl">
                     <p className="text-default-500">{t("暂无轮次信息，请先前往“轮次管理”添加。")}</p>
-                    <Link href={`/tournament-management/${tournamentName}/round`} className="mt-4 no-underline"><Button variant="primary">{t("去添加轮次")}</Button></Link>
+                    <Link href={`${tournamentManagementPath(tournamentName)}/round`} className="mt-4 no-underline"><Button variant="primary">{t("去添加轮次")}</Button></Link>
                 </div>
             )}
         </div>
@@ -622,7 +623,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
 
 // API
 async function getRoundInfo(tournament_name: string): Promise<TournamentRoundInfo[]> {
-    const data = await fetch(siteConfig.backend_url + `/api/tournament-round-info?tournament_name=${tournament_name}`,
+    const data = await fetch(siteConfig.backend_url + `/api/tournament-round-info?tournament_name=${encodeURIComponent(tournament_name)}`,
         { next: { revalidate: 10 } });
     return await data.json();
 }

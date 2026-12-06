@@ -1,4 +1,5 @@
 "use client"
+import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
@@ -60,7 +61,7 @@ const TrashIcon = () => (
 export default function EditTeamPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
@@ -467,7 +468,7 @@ const MemberChip = ({player, uid, isCaptain, onToggle, onDelete}: any) => {
 
 // API
 async function getPlayers(tournament_name: string, revalidate_time: number = 0): Promise<TournamentPlayers> {
-    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + tournament_name,
+    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + encodeURIComponent(tournament_name),
         {next: {revalidate: revalidate_time}})
     return await res.json()
 }

@@ -1,4 +1,5 @@
 "use client"
+import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 import React, {useContext, useEffect, useState} from "react";
@@ -23,7 +24,7 @@ const EditIcon = () => (
 export default function EditTournamentMetaPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
@@ -115,7 +116,7 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
             const result = await publishTournamentDraft(tournamentName, {sections: ["meta"]});
             alert(result.message);
             if (result.new_abbr !== tournamentName) {
-                router.replace(`/tournament-management/${encodeURIComponent(result.new_abbr)}/meta`);
+                router.replace(`${tournamentManagementPath(result.new_abbr)}/meta`);
             }
         } catch (e) {
             const message = e instanceof Error ? e.message : "请检查网络连接";

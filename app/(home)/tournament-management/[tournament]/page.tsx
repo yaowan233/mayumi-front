@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {DashboardSkeleton} from "@/components/page_skeleton";
 import React, {useContext, useEffect, useState} from "react";
@@ -99,9 +100,9 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
     const router = useRouter();
 
     const params = React.use(props.params);
-    const tournament_abbr = decodeURIComponent(params.tournament);
+    const tournament_abbr = tournamentNameFromParam(params.tournament);
 
-    const link_prefix = `/tournament-management/${tournament_abbr}`;
+    const link_prefix = tournamentManagementPath(tournament_abbr);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -162,7 +163,7 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
             const result = await publishTournamentDraft(tournament_abbr, options);
             alert(result.message);
             if (result.new_abbr !== tournament_abbr) {
-                router.replace(`/tournament-management/${encodeURIComponent(result.new_abbr)}`);
+                router.replace(tournamentManagementPath(result.new_abbr));
                 return;
             }
             setDraftStatus(await getDraftStatus(tournament_abbr));
@@ -418,7 +419,7 @@ const DashboardCard = ({item}: { item: MenuItem }) => {
 // --- 子组件：加载骨架 ---
 // --- 数据获取 ---
 async function getPlayers(tournament_name: string, revalidate_time: number = 0): Promise<TournamentPlayers> {
-    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + tournament_name,
+    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + encodeURIComponent(tournament_name),
         {next: {revalidate: revalidate_time}})
     return await res.json()
 }

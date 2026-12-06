@@ -17,6 +17,7 @@ test('mappool rounds use loaded maps, preserve query parameters and follow brows
     const serverNavigations = [], history = [];
     const values = []; let index = 0;
     const stubs = {
+        tournamentNameFromParam: require("../lib/tournament_routes.ts").tournamentNameFromParam,
         ...require("./helpers/locale.cjs"),React, useSearchParams: () => search, useRouter: () => ({replace(href) {serverNavigations.push(href);}}),
         useParams: () => ({tournament: 'Cup'}), useMemo: fn => fn(), useState(initial) {
             const position = index++;

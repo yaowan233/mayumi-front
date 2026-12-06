@@ -21,6 +21,7 @@ function render(tournaments) {
         '@heroui/react': {Card, Button() {}, Chip() {}, Tooltip() {}, buttonVariants: () => 'button'},
         '@/components/page_skeleton': {ManagementListSkeleton() {}}, '@/app/user_context': {default: {}},
         '@/lib/tournament_management': {},
+        '@/lib/tournament_routes': require('../lib/tournament_routes.ts'),
     };
     const exports = {};
     new Function('require', 'exports', compiled)(name => mocks[name], exports);

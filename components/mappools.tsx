@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 
 import JSZip from "jszip";
@@ -203,8 +204,8 @@ const CopyMappoolButton = ({stage}: {stage: Stage}) => {
 export const MappoolsComponents = ({tabs}: { tabs: Stage[] }) => {
     const t = useTranslations();
     const searchParams = useSearchParams();
-    const params = useParams();
-    const tournamentAbbr = params?.tournament ? decodeURIComponent(params.tournament as string) : "Tournament";
+    const params = useParams<{tournament?: string}>();
+    const tournamentAbbr = params?.tournament ? tournamentNameFromParam(params.tournament) : "Tournament";
     const selectedStage = searchParams.get("stage") || tabs.at(-1)?.stage_name || tabs[0]?.stage_name;
     const [downloadState, setDownloadState] = useState({
         isOpen: false,

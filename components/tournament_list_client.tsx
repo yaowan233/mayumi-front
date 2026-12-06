@@ -1,4 +1,5 @@
 "use client"
+import {tournamentPath} from "@/lib/tournament_routes";
 import {useLocale, useTranslations} from "@/components/language";
 import {TournamentTime} from "@/components/tournament_time";
 
@@ -29,7 +30,7 @@ const FeaturedTournament = ({ tournament }: { tournament: Tournament }) => {
 
     return (
         <NextLink
-            href={`/tournaments/${tournament.abbreviation}/home`}
+            href={`${tournamentPath(tournament.abbreviation)}/home`}
             className="group grid overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/80 shadow-sm shadow-zinc-200/70 outline-none transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-zinc-200/80 focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-zinc-900/60 dark:shadow-black/25 dark:hover:border-primary/60 dark:hover:shadow-black/35 md:grid-cols-[1.55fr_1fr]"
         >
             <div className="relative aspect-video overflow-hidden bg-zinc-100 dark:bg-zinc-950">

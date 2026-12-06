@@ -1,4 +1,5 @@
 "use client";
+import {tournamentPath, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useLocale, useTranslations} from "@/components/language";
 
 import {DrawManagementSkeleton} from "@/components/page_skeleton";
@@ -90,14 +91,14 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
         <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-default-500">{data.state ? data.has_changes ? t("有未发布的对阵更改") : t("对阵图已发布") : hasSavedSchedule ? t("可直接使用已保存的赛事信息生成对阵图。") : t("选择参赛名单和赛制，生成对阵草稿。")}</p>
             <div className="flex flex-wrap items-center gap-2">
-                <NextLink href={`/tournaments/${encodeURIComponent(tournamentName)}/schedule?view=bracket`} className="mr-2 text-sm text-primary">{t("查看公开对阵图")}</NextLink>
+                <NextLink href={`${tournamentPath(tournamentName)}/schedule?view=bracket`} className="mr-2 text-sm text-primary">{t("查看公开对阵图")}</NextLink>
                 <Button variant="secondary" isDisabled={pending} onPress={() => {setConfirmation(null); void onReload().catch(() => setError("重新加载失败，请重试"));}}>{t("重新加载")}</Button>
                 {data.state && <Button variant="secondary" isDisabled={pending} onPress={() => void previewSchedule()}>{t("生成赛程草稿")}</Button>}
                 {data.can_publish && <Button variant="primary" isDisabled={pending || !data.state || !data.has_changes} onPress={() => void execute("publish", {})}>{t("发布对阵图")}</Button>}
             </div>
         </div>
         {message && <p role="status" className="text-sm text-default-600">{t.feedback(message)}</p>}
-        {message.startsWith("赛程草稿已生成") && <NextLink href={`/tournament-management/${encodeURIComponent(tournamentName)}/scheduler`} className="self-start text-sm text-primary">{t("前往赛程管理确认时间")}</NextLink>}
+        {message.startsWith("赛程草稿已生成") && <NextLink href={`${tournamentManagementPath(tournamentName)}/scheduler`} className="self-start text-sm text-primary">{t("前往赛程管理确认时间")}</NextLink>}
         {error && <p role="alert" className="text-sm text-danger">{t.feedback(error)}</p>}
         <Modal isOpen={schedulePreview !== null} onOpenChange={open => {if (!open && !pending) setSchedulePreview(null);}}>
             <Modal.Backdrop><Modal.Container size="lg"><Modal.Dialog>

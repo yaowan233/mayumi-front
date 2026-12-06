@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 
 import {MemberEditorSkeleton} from "@/components/page_skeleton";
@@ -69,7 +70,7 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
     const [isRefreshingApplications, setIsRefreshingApplications] = useState(false);
 
     const modalState = useOverlayState();
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const players = tournamentPlayers.players || [];
     const teams = tournamentPlayers.groups;
     const [applicationError, setApplicationError] = useState("");

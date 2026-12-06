@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 import React, {useCallback, useContext, useEffect, useState} from "react";
@@ -36,7 +37,7 @@ const RoundIcon = () => (
 export default function EditRoundPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 

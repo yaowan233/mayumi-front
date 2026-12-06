@@ -1,5 +1,6 @@
 "use client";
 
+import {tournamentPath} from "@/lib/tournament_routes";
 import clsx from "clsx";
 import NextLink from "next/link";
 import {usePathname} from "next/navigation";
@@ -212,7 +213,7 @@ export const TournamentNavbar = ({tournament_name}: { tournament_name: string })
     const t = useTranslations();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const pathname = usePathname();
-    const tournamentHrefStart = `/tournaments/${tournament_name}`;
+    const tournamentHrefStart = tournamentPath(tournament_name);
 
     const items = siteConfig.tournamentNavItems.map((item) => ({
         ...item,
@@ -268,7 +269,7 @@ export const TournamentNavbar = ({tournament_name}: { tournament_name: string })
                 </NextLink>
                 <div className="my-2 h-px bg-white/[0.08]"/>
                 <div className="px-3 pb-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                    {decodeURIComponent(tournament_name)}
+                    {tournament_name}
                 </div>
             </MobileMenu>
         </nav>

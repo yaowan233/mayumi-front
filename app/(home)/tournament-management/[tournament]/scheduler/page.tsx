@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useLocale, useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
@@ -70,7 +71,7 @@ const ScheduleIcon = () => (
 export default function SchedulerPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
 
     // State
@@ -305,7 +306,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             {(currentRoundInfo?.is_lobby || isSoloRound) && (
                 <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 text-sm">
                     <p>「{selectedRound}{t("」的 MP 链接可提前填写。新增或修改链接后，比赛链接、成绩和排名会保持未公开；发布赛程不会公开这些结果。")}</p>
-                    <Link className="mt-2 inline-block font-medium text-primary" href={`/tournament-management/${encodeURIComponent(tournamentName)}/statistics`}>
+                    <Link className="mt-2 inline-block font-medium text-primary" href={`${tournamentManagementPath(tournamentName)}/statistics`}>
                         {t("前往统计管理，预览并确认公开本轮结果 →")}
                     </Link>
                 </div>
@@ -870,7 +871,7 @@ async function syncStagePlays(
 }
 
 async function getPlayers(tournament_name: string, revalidate_time: number = 0): Promise<TournamentPlayers> {
-    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + tournament_name,
+    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + encodeURIComponent(tournament_name),
         {next: {revalidate: revalidate_time}})
     return await res.json()
 }

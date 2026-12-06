@@ -1,5 +1,6 @@
 "use client";
 
+import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useContext} from "react";
 import {useParams} from "next/navigation";
 import useSWR from "swr";
@@ -19,8 +20,13 @@ export function useBrowserResource<T>(path: string, loader?: () => Promise<T>) {
     return {...result, isLoading: waitingForSession || result.isLoading};
 }
 
-export function useTournamentResource<T>(endpoint: string, query?: Record<string, string>) {
+export function useTournamentName() {
     const {tournament} = useParams<{tournament: string}>();
+    return tournamentNameFromParam(tournament);
+}
+
+export function useTournamentResource<T>(endpoint: string, query?: Record<string, string>) {
+    const tournament = useTournamentName();
     const params = new URLSearchParams({tournament_name: tournament, ...query});
     return useBrowserResource<T>(`${endpoint}?${params}`);
 }

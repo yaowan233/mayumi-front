@@ -1,4 +1,5 @@
 "use client";
+import {tournamentPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 
 import NextImage from "next/image";
@@ -77,7 +78,7 @@ export const TournamentFallback = ({ name, className }: { name: string; classNam
 
 export const TournamentComponent = ({tournament, priority = false}: { tournament: Tournament; priority?: boolean }) => {
     const t = useTranslations();
-    const tournamentHref = `/tournaments/${tournament.abbreviation}/home`;
+    const tournamentHref = `${tournamentPath(tournament.abbreviation)}/home`;
     const hasImage = !!tournament.pic_url;
 
     return (

@@ -1,14 +1,13 @@
 "use client";
 
-import {useParams} from "next/navigation";
 import {ScheduleComp, ScheduleStage} from "@/components/schedule_comp";
-import {useTournamentResource} from "@/lib/use_browser_resource";
+import {useTournamentName, useTournamentResource} from "@/lib/use_browser_resource";
 import {ScheduleSkeleton} from "@/components/page_skeleton";
 import {TournamentLoadError} from "@/components/tournament_load_error";
 import {TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
 
 export default function SchedulePage() {
-    const {tournament} = useParams<{tournament: string}>();
+    const tournament = useTournamentName();
     const schedule = useTournamentResource<ScheduleStage[]>("/api/schedule");
     const players = useTournamentResource<TournamentPlayers>("/api/players");
     const error = schedule.error ?? players.error;

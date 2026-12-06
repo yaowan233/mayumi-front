@@ -1,4 +1,5 @@
 "use client"
+import {tournamentPath} from "@/lib/tournament_routes";
 import {LanguageSwitch, useTranslations} from "@/components/language";
 import {TournamentTime} from "@/components/tournament_time";
 import {StaffNotificationSettings} from "@/components/staff_notification_settings";
@@ -214,7 +215,7 @@ export default function AdminPage() {
                                     <Tooltip>
                                         <Tooltip.Trigger>
                                             <Link
-                                                href={`/tournaments/${encodeURIComponent(item.abbreviation)}/home`}
+                                                href={`${tournamentPath(item.abbreviation)}/home`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="text-lg text-default-400 transition-colors hover:text-primary active:opacity-50"

@@ -1,4 +1,5 @@
 'use client'
+import {tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {buttonVariants, Card, Chip, Tooltip} from "@heroui/react";
 import NextLink from "next/link";
@@ -156,7 +157,7 @@ export default function TournamentManagementPage() {
                         return (
                             <NextLink
                                 key={info.tournament_name}
-                                href={`/tournament-management/${encodeURIComponent(info.abbreviation)}`}
+                                href={tournamentManagementPath(info.abbreviation)}
                                 className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                             >
                                 <Card className="h-full min-h-[180px] border border-default-200 bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-default-100 hover:shadow-lg dark:border-white/5 dark:bg-zinc-900 dark:hover:bg-zinc-800">

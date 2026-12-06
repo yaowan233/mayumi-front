@@ -1,4 +1,5 @@
 "use client";
+import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {MappoolEditorSkeleton} from "@/components/page_skeleton";
 
@@ -42,7 +43,7 @@ const TrashIcon = () => (
 export default function EditTournamentMapPoolPage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const params = React.use(props.params);
-    const tournamentName = decodeURIComponent(params.tournament);
+    const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
@@ -282,7 +283,7 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             ) : (
                 <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-default-200 py-20">
                     <p className="text-default-500">{t("暂无轮次信息，请先前往“轮次管理”添加。")}</p>
-                    <Button variant="primary" className="mt-4" onPress={() => router.push(`/tournament-management/${tournamentName}/round`)}>
+                    <Button variant="primary" className="mt-4" onPress={() => router.push(`${tournamentManagementPath(tournamentName)}/round`)}>
                         {t("去添加轮次")}
                     </Button>
                 </div>
