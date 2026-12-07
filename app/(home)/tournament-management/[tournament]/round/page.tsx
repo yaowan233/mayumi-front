@@ -7,10 +7,11 @@ import CurrentUserContext from "@/app/user_context";
 import {Button, Card, FieldError, Input, Label, Switch, TextField} from "@heroui/react";
 import {useRouter} from "next/navigation";
 import {TournamentInfo} from "@/components/homepage";
-import {canPublishManagedTournament, resolveManagedTournament} from "@/lib/tournament_management";
-import {getDraftSection, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
+import {canPublishManagedTournament} from "@/lib/tournament_management";
+import {publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
 import {FieldHelp} from "@/components/field_help";
+import {invalidateScheduleWorkspace, scheduleWorkspace} from "@/lib/schedule_workspace";
 import {ScheduleManagementNav} from "@/components/schedule_management_nav";
 import {ManagementBackLink} from "@/components/management_back_link";
 const PlusIcon = () => (
@@ -41,6 +42,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
     const params = React.use(props.params);
     const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
+    const user = currentUser?.currentUser;
     const router = useRouter();
 
     const [formData, setFormData] = useState<TournamentRoundInfo[]>([]);
@@ -60,34 +62,27 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
     }), [tournamentName]);
 
     useEffect(() => {
+        let mounted = true;
         const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
+            if (user) {
                 try {
-                    const [managedTournament, roundDraft, metaDraft] = await Promise.all([
-                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
-                        getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds"),
-                        getDraftSection<TournamentInfo>(tournamentName, "meta"),
-                    ]);
-                    setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
+                    const {managedTournament, roundDraft, metaDraft} = await scheduleWorkspace(user, tournamentName).round();
+                    if (!mounted) return;
+                    setCanPublish(canPublishManagedTournament(managedTournament, user.uid));
                     setIsApproved(managedTournament?.status === "approved");
                     const data = roundDraft.data;
-                    setFormData(data.length > 0 ? data : [{
-                        tournament_name: tournamentName,
-                        stage_name: '',
-                        start_time: undefined,
-                        is_lobby: false
-                    }]);
+                    setFormData(data.length > 0 ? data : [createInitialFormData()]);
                     setTournamentInfo(metaDraft.data);
-                } catch (e) {
-                    setErrMsg("加载失败，请刷新重试");
+                } catch {
+                    if (mounted) setErrMsg("加载失败，请刷新重试");
                 } finally {
-                    setIsLoading(false);
+                    if (mounted) setIsLoading(false);
                 }
             }
         };
-        fetchData();
-    }, [currentUser, tournamentName]);
+        void fetchData();
+        return () => { mounted = false; };
+    }, [user, tournamentName, createInitialFormData]);
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg('');
@@ -112,6 +107,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         setPendingAction(action);
         try {
             await saveDraftSection(tournamentName, "rounds", formData);
+            invalidateScheduleWorkspace(tournamentName);
             draftSaved = true;
             setDirty(false);
             if (!shouldPublish) {
@@ -125,6 +121,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
             const message = e instanceof Error ? e.message : "网络错误";
             setErrMsg(draftSaved ? `轮次草稿已保存，但发布失败：${message}` : `保存失败：${message}`);
         } finally {
+            invalidateScheduleWorkspace(tournamentName);
             setPendingAction(null);
         }
     }
@@ -146,7 +143,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
     if (isLoading || currentUser?.isLoading) return <ManagementSkeleton page="round"/>;
 
     return (
-        <div className="w-full max-w-5xl mx-auto px-4 py-8 flex flex-col gap-8 pb-32">
+        <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8 pb-32">
 
             {/* Header: 修复边框颜色 */}
             <div className="flex flex-col gap-2 border-b border-default-200 dark:border-white/5 pb-6">

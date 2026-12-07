@@ -2,6 +2,7 @@
 import {tournamentPath, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useLocale, useTranslations} from "@/components/language";
 
+import {invalidateScheduleWorkspace, scheduleWorkspace} from "@/lib/schedule_workspace";
 import {FieldHelp} from "@/components/field_help";
 import {ScheduleManagementNav} from "@/components/schedule_management_nav";
 import {DrawManagementSkeleton} from "@/components/page_skeleton";
@@ -30,12 +31,12 @@ export function DrawManagement({tournamentName}: {tournamentName: string}) {
     const session = useContext(CurrentUserContext);
     const user = session?.currentUser;
     const url = `${siteConfig.backend_url}/api/tournament-draw/${encodeURIComponent(tournamentName)}`;
-    const {data, error, mutate} = useSWR(user?.uid ? [url, user.uid] : null, ([endpoint]: [string, number]) => requestDraw<DrawManagementResponse>(endpoint), {refreshInterval: 15000});
+    const {data, error, mutate} = useSWR(user?.uid ? [url, user.uid] : null, () => scheduleWorkspace(user!, tournamentName).draw(), {refreshInterval: 15000});
     if (session?.isLoading) return <DrawManagementSkeleton/>;
     if (user === null) return <p>{t("请先登录。")}</p>;
     if (error) return <div className="flex items-center gap-3"><p role="alert">{t.feedback(error.message)}</p><Button variant="secondary" onPress={() => void mutate()}>{t("重试")}</Button></div>;
     if (!data) return <DrawManagementSkeleton/>;
-    return <DrawEditor key={`${tournamentName}:${user?.uid}`} data={data} url={url} tournamentName={tournamentName} onChange={async response => {await mutate({...data, ...response}, {revalidate: false});}} onReload={async () => {await mutate();}}/>;
+    return <DrawEditor key={`${tournamentName}:${user?.uid}`} data={data} url={url} tournamentName={tournamentName} onChange={async response => {invalidateScheduleWorkspace(tournamentName); await mutate({...data, ...response}, {revalidate: false});}} onReload={async () => {invalidateScheduleWorkspace(tournamentName); await mutate();}}/>;
 }
 
 function DrawEditor({data, url, tournamentName, onChange, onReload}: {

@@ -29,7 +29,7 @@ const stubs = {
         ...require("./helpers/locale.cjs"),
     React, Accordion, Input, Button, FieldError, getMatchUrlError: linkValidation.getMatchUrlError,
     Tooltip: Object.assign(component("Tooltip"), {Trigger: component("Trigger"), Content: component("Content")}),
-    Card: component("Card"), TextField: component("TextField"), Label: component("Label"),
+    Card: component("Card"), TextField: component("TextField"), Label: component("Label"), FieldHelp: component("FieldHelp"),
     Separator: component("Separator"), TrashIcon: component("TrashIcon"), MultiSelect: component("MultiSelect"),
     useHasMounted: () => false, formatUtcDateTime: () => "", utcDateTimeToLocalInput: () => "",
 };

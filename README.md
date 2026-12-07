@@ -35,7 +35,7 @@ npm run typecheck
 
 `typecheck` 使用 TypeScript 7。由于 TypeScript 7 尚未提供编译器 API，
 `typescript` 通过 npm alias 指向 `@typescript/typescript6`，供 ESLint 和 Next.js 插件使用；
-`@typescript/native` 则提供 TypeScript 7 的 `tsc`，采用 [TypeScript 官方的双版本方案](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0)。
+`typescript-compiler` 指向 TypeScript 7 稳定版，提供 `tsc`。使用独立别名可以避免 ESLint 解析器额外安装 TypeScript 7 的开发版。
 `build` 在 Next.js 构建和兼容编译器检查完成后，再运行 TypeScript 7 检查。
 ESLint 暂保留在 9，因为 `eslint-config-next` 使用的 React、Import、JSX 无障碍插件尚未声明支持 ESLint 10。
 

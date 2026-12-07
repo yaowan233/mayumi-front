@@ -171,7 +171,7 @@ export function DrawManagementSkeleton() {
 }
 
 export function ManagementSkeleton({page}: {page: "meta" | "round" | "scheduler" | "statistics" | "team"}) {
-    return <LoadingFrame className={`mx-auto px-4 pb-32 ${page === "meta" ? "max-w-5xl pt-10" : page === "round" ? "max-w-5xl pt-8" : "max-w-7xl pt-8"}`}>
+    return <LoadingFrame className={`mx-auto px-4 pb-32 ${page === "meta" ? "max-w-5xl pt-10" : "max-w-7xl pt-8"}`}>
         <div className="space-y-8"><ManagementHeader/>
             {page === "meta" && <div className="space-y-6">
                 <Card className="overflow-hidden">

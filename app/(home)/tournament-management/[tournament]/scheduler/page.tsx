@@ -3,7 +3,7 @@ import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournamen
 import {useLocale, useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
-import React, {type Key, useContext, useEffect, useRef, useState, useSyncExternalStore} from "react";
+import React, {type Key, useContext, useEffect, useState, useSyncExternalStore} from "react";
 import {TournamentRoundInfo} from "@/app/(home)/tournament-management/[tournament]/round/page";
 import CurrentUserContext from "@/app/user_context";
 import {
@@ -32,7 +32,7 @@ import {siteConfig} from "@/config/site";
 import {isScheduleVisible} from "@/lib/schedule_possibilities";
 import {TournamentPlayers, Player, Team} from "@/app/tournaments/[tournament]/participants/page";
 import {TournamentInfo} from "@/components/homepage";
-import {canPublishManagedTournament, resolveManagedTournament} from "@/lib/tournament_management";
+import {canPublishManagedTournament} from "@/lib/tournament_management";
 import {
     formatLocalDateTime,
     formatUtcDateTime,
@@ -40,9 +40,10 @@ import {
     toUtcISOString,
     utcDateTimeToLocalInput,
 } from "@/lib/datetime";
-import {getDraftSection, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
+import {publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
 import {FieldHelp} from "@/components/field_help";
+import {invalidateScheduleWorkspace, scheduleWorkspace} from "@/lib/schedule_workspace";
 import {ScheduleManagementNav} from "@/components/schedule_management_nav";
 import {ManagementBackLink} from "@/components/management_back_link";
 import {getPairingTime, setPairingTime, type SchedulePairing} from "@/lib/schedule_options";
@@ -75,6 +76,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
     const params = React.use(props.params);
     const tournamentName = tournamentNameFromParam(params.tournament);
     const currentUser = useContext(CurrentUserContext);
+    const user = currentUser?.currentUser;
 
     // State
     const [roundInfo, setRoundInfo] = useState<TournamentRoundInfo[]>([]);
@@ -88,38 +90,34 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
     const [errMsg, setErrMsg] = useState('');
     const [canPublish, setCanPublish] = useState(false);
     const [isApproved, setIsApproved] = useState(false);
-    const lastSavedSchedulesRef = useRef<Schedule[]>([]);
+    const [savedSchedules, setSavedSchedules] = useState<Schedule[]>([]);
 
     useEffect(() => {
+        let mounted = true;
         const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
+            if (user) {
                 try {
-                    const [managedTournament, roundDraft, scheduleDraft, players, metaDraft] = await Promise.all([
-                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
-                        getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds"),
-                        getDraftSection<Schedule[]>(tournamentName, "schedule"),
-                        getPlayers(tournamentName),
-                        getDraftSection<TournamentInfo>(tournamentName, "meta"),
-                    ]);
-                    setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
+                    const {managedTournament, roundDraft, metaDraft, scheduleDraft, players} = await scheduleWorkspace(user, tournamentName).scheduler();
+                    if (!mounted) return;
+                    setCanPublish(canPublishManagedTournament(managedTournament, user.uid));
                     setIsApproved(managedTournament?.status === "approved");
                     const rounds = roundDraft.data;
                     setRoundInfo(rounds);
                     setScheduleInfo(scheduleDraft.data);
-                    lastSavedSchedulesRef.current = scheduleDraft.data;
+                    setSavedSchedules(scheduleDraft.data);
                     setMembers(players);
                     setTournamentInfo(metaDraft.data);
                     if (rounds.length > 0) setSelectedRound(rounds[rounds.length - 1].stage_name);
-                } catch (e) {
-                    setErrMsg("加载数据失败");
+                } catch {
+                    if (mounted) setErrMsg("加载数据失败");
                 } finally {
-                    setIsLoading(false);
+                    if (mounted) setIsLoading(false);
                 }
             }
         };
-        fetchData();
-    }, [currentUser, tournamentName]);
+        void fetchData();
+        return () => { mounted = false; };
+    }, [user, tournamentName]);
 
     // 核心逻辑修改：根据比赛类型决定下拉框显示谁
     // 1. 获取所有 Staff (裁判/解说等) - 这部分始终是人
@@ -154,13 +152,14 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                 match_url: normalizeMatchUrls(schedule.match_url),
                 match_time: toUtcISOString(schedule.match_time) ?? schedule.match_time,
             }));
-            const previousMatchUrls = getStageMatchUrls(lastSavedSchedulesRef.current, selectedRound);
+            const previousMatchUrls = getStageMatchUrls(savedSchedules, selectedRound);
             const matchUrls = getStageMatchUrls(payload, selectedRound);
             const matchUrlsChanged = JSON.stringify(previousMatchUrls) !== JSON.stringify(matchUrls);
             const saved = await saveDraftSection(tournamentName, "schedule", payload);
+            invalidateScheduleWorkspace(tournamentName);
             draftSaved = true;
             setScheduleInfo(saved.data);
-            lastSavedSchedulesRef.current = saved.data;
+            setSavedSchedules(saved.data);
 
             let syncSummary = "";
             if (selectedRound && matchUrlsChanged && matchUrls.length > 0) {
@@ -193,6 +192,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             const message = e instanceof Error ? e.message : "网络错误";
             setErrMsg(draftSaved ? `赛程草稿已保存，但发布失败：${message}` : `保存失败：${message}`);
         } finally {
+            invalidateScheduleWorkspace(tournamentName);
             setPendingAction(null);
         }
     };
@@ -255,7 +255,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             </div>
 
             <ScheduleManagementNav tournament={tournamentName} current="scheduler" canEditRounds={canPublish}
-                dirty={scheduleInfo !== lastSavedSchedulesRef.current} busy={pendingAction !== null}/>
+                dirty={scheduleInfo !== savedSchedules} busy={pendingAction !== null}/>
             {!roundInfo.length && !errMsg && <p className="rounded-xl border border-default-200 p-4 text-sm text-default-600">
                 {canPublish ? t("还没有轮次。可以在「轮次设置」添加资格赛或自定义轮次，也可以在「淘汰赛对阵」一次生成轮次和比赛。")
                     : t("还没有轮次。可以从「淘汰赛对阵」生成比赛，或请主办添加自定义轮次。")}
@@ -809,7 +809,7 @@ const MultiSelect = ({items, selectedKeys, onSelectionChange, placeholder = "添
     )
 }
 
-interface Schedule {
+export interface Schedule {
     draw_match_id?: string;
     team1_placeholder?: string | null;
     team1_from_draw?: boolean;
@@ -881,10 +881,4 @@ async function syncStagePlays(
         throw new Error(message);
     }
     return response.json();
-}
-
-async function getPlayers(tournament_name: string, revalidate_time: number = 0): Promise<TournamentPlayers> {
-    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + encodeURIComponent(tournament_name),
-        {next: {revalidate: revalidate_time}})
-    return await res.json()
 }
