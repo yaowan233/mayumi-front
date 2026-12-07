@@ -3,9 +3,13 @@
 import {useRef, useState} from "react";
 import {Avatar, Button, EmptyState, Input, ListBox, Select, Skeleton} from "@heroui/react";
 import {useTranslations} from "@/components/language";
+import {formatUtcDateTime} from "@/lib/datetime";
 import type {RegistrationInfo} from "@/components/homepage";
 
 export type StaffApplication = RegistrationInfo & {name?: string | null; avatar_url?: string | null; revision?: string; availableRoles?: string[]};
+export type ReviewedStaffApplication = {
+    revision: string; uid: number; name: string | null; qqNumber: string; acceptedRoles: string[]; reviewedAt: string;
+};
 type CompleteApplication = (application: StaffApplication, positions?: string[]) => Promise<void>;
 
 const positionLabels: Record<string, string> = {
@@ -135,6 +139,26 @@ export function StaffApplications({applications, onComplete}: {applications: Sta
             </div>}
         </div>
     );
+}
+
+export function StaffApplicationHistory({records}: {records: ReviewedStaffApplication[]}) {
+    const t = useTranslations();
+    if (!records.length) return <EmptyState>{t("暂无历史申请")}</EmptyState>;
+    return <ul className="divide-y divide-default-200">
+        {records.map(record => <li key={record.revision} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+            <div>
+                <p className="font-semibold">{record.name || t("用户名暂不可用")}</p>
+                <p className="text-xs text-default-500">osu! ID {record.uid}</p>
+                <p className="mt-1 select-text tabular-nums">QQ · {record.qqNumber || t("未填写")}</p>
+            </div>
+            <div className="text-end">
+                <p>{record.acceptedRoles.length
+                    ? record.acceptedRoles.map(role => t(positionLabels[role] ?? role)).join(", ")
+                    : t("已处理")}</p>
+                <p className="text-xs text-default-500">{formatUtcDateTime(record.reviewedAt)}</p>
+            </div>
+        </li>)}
+    </ul>;
 }
 
 export function StaffApplicationsSkeleton() {

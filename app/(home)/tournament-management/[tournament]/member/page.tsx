@@ -21,7 +21,7 @@ import {
     useFilter,
     useOverlayState,
 } from "@heroui/react";
-import {StaffApplications, StaffApplicationsSkeleton, type StaffApplication} from "@/components/staff_applications";
+import {StaffApplicationHistory, StaffApplications, StaffApplicationsSkeleton, type ReviewedStaffApplication, type StaffApplication} from "@/components/staff_applications";
 import {siteConfig} from "@/config/site";
 import {Player, TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
 import {ManagementBackLink} from "@/components/management_back_link";
@@ -73,6 +73,15 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
     const [isRefreshingApplications, setIsRefreshingApplications] = useState(false);
 
     const modalState = useOverlayState();
+    const [applicationTab, setApplicationTab] = useState("pending");
+    const history = useManagementResource(modalState.isOpen && applicationTab === "history"
+        ? ["staff-application-history", tournamentName] : null, async () => {
+        const query = new URLSearchParams({tournament_name: tournamentName});
+        const response = await fetch(`${siteConfig.backend_url}/api/staff-application-history?${query}`, {credentials: "include", cache: "no-store"});
+        if (!response.ok) throw new Error("无法加载申请，请确认拥有赛事主办权限后重试");
+        return await response.json() as ReviewedStaffApplication[];
+    });
+    const activeApplications = applicationTab === "history" ? history : applications;
     const players = tournamentPlayers.players || [];
     const teams = tournamentPlayers.groups;
     const applicationError = applications.error?.message;
@@ -222,15 +231,27 @@ export default function EditMemberPage(props: { params: Promise<{ tournament: st
                                             </Modal.Header>
                                             <Modal.Body>
                                                 {acceptedMember && <p role="status" className="mb-3 text-sm font-semibold text-success">{t("已将 {0} 加入对应职位", acceptedMember)}</p>}
-                                                {applicationError && <p role="alert" className="mb-4 text-sm text-danger">{t.feedback(applicationError)}</p>}
-                                                {(applications.isLoading || currentUser?.isLoading) && !registrationInfo.length ? <StaffApplicationsSkeleton/> :
-                                                    (!applicationError || registrationInfo.length > 0) && <StaffApplications applications={registrationInfo} onComplete={completeApplication}/>}
+                                                <Tabs selectedKey={applicationTab} onSelectionChange={key => setApplicationTab(String(key))}>
+                                                    <Tabs.ListContainer><Tabs.List aria-label={t("工作人员申请")}>
+                                                        <Tabs.Tab id="pending">{t("待处理")}<Tabs.Indicator/></Tabs.Tab>
+                                                        <Tabs.Tab id="history">{t("历史申请")}<Tabs.Indicator/></Tabs.Tab>
+                                                    </Tabs.List></Tabs.ListContainer>
+                                                    <Tabs.Panel id="pending">
+                                                        {applicationError && <p role="alert" className="mb-4 text-sm text-danger">{t.feedback(applicationError)}</p>}
+                                                        {(applications.isLoading || currentUser?.isLoading) && !registrationInfo.length ? <StaffApplicationsSkeleton/> :
+                                                            !applicationError && <StaffApplications applications={registrationInfo} onComplete={completeApplication}/>}
+                                                    </Tabs.Panel>
+                                                    <Tabs.Panel id="history">
+                                                        {history.error ? <p role="alert" className="text-sm text-danger">{t.feedback(history.error.message)}</p>
+                                                            : !history.data ? <StaffApplicationsSkeleton/> : <StaffApplicationHistory records={history.data}/>}
+                                                    </Tabs.Panel>
+                                                </Tabs>
                                             </Modal.Body>
                                             <Modal.Footer>
-                                                <Button variant="secondary" isPending={applications.isLoading || isRefreshingApplications} onPress={async () => {
+                                                <Button variant="secondary" isPending={activeApplications.isLoading || isRefreshingApplications} onPress={async () => {
                                                     setIsRefreshingApplications(true);
                                                     try {
-                                                        await applications.mutate();
+                                                        await activeApplications.mutate();
                                                     }
                                                     finally {setIsRefreshingApplications(false);}
                                                 }}>{t("刷新申请")}</Button>
