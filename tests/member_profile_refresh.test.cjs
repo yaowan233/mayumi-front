@@ -18,8 +18,8 @@ test("refreshing a renamed member updates their profile while retaining unsaved 
         ...require("./helpers/locale.cjs"),
         tournamentName: "Cup", siteConfig: {backend_url: "http://backend.test"}, setIsRefreshing: () => {}, alert: () => {},
         fetch: async () => ({ok: true, json: async () => ({updated: 1, total: 1})}),
-        getPlayers: async () => ({players: [{uid: 456, name: "New Name", referee: false, commentator: true, pp: 200, rank: 500, country: "CN", default_mode: "mania"}]}),
-        setTournamentPlayers: value => {members = typeof value === "function" ? value(members) : value;},
+        roster: {mutate: async () => ({players: [{uid: 456, name: "New Name", referee: false, commentator: true, pp: 200, rank: 500, country: "CN", default_mode: "mania"}]})},
+        mergeIntoEdit: update => {members = update(members);},
     };
     const refresh = new Function(...Object.keys(stubs), `${compiled}\nreturn handleRefreshStats;`)(...Object.values(stubs));
     await refresh();

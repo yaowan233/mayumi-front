@@ -12,15 +12,16 @@ function elements(node, predicate) {
     if (!React.isValidElement(node)) return [];
     return [...(predicate(node) ? [node] : []), ...React.Children.toArray(node.props.children).flatMap(child => elements(child, predicate))];
 }
-function render(tournaments) {
-    let state = 0;
+function render(tournaments, isLoading = false) {
     const mocks = {
-        "@/components/language": require("./helpers/locale.cjs"),react: {...React, useContext: () => ({currentUser: {uid: 77}}), useEffect() {},
-        useState: () => [state++ === 0 ? tournaments : false, () => {}]},
+        "@/components/language": require("./helpers/locale.cjs"), react: {...React, useContext: () => ({currentUser: {uid: 77}})},
         'react/jsx-runtime': require('react/jsx-runtime'), 'next/link': {__esModule: true, default: Link},
         '@heroui/react': {Card, Button() {}, Chip() {}, Tooltip() {}, buttonVariants: () => 'button'},
         '@/components/page_skeleton': {ManagementListSkeleton() {}}, '@/app/user_context': {default: {}},
-        '@/lib/tournament_management': {},
+        '@/lib/use_managed_tournaments': {useManagedTournaments: uid => {
+            assert.equal(uid, 77);
+            return {data: tournaments, isLoading};
+        }},
         '@/lib/tournament_routes': require('../lib/tournament_routes.ts'),
     };
     const exports = {};
@@ -36,4 +37,9 @@ test('management cards and both create entrances use client-side links instead o
     assert.equal(elements(card, node => node.type === Card).length, 1);
     assert.ok(links.some(node => node.props.href === '/create-tournament'));
     assert.equal(elements(render([]), node => node.type === Link && node.props.href === '/create-tournament').length, 2);
+});
+
+test('returning to the management list keeps cached cards visible during refresh', () => {
+    const tree = render([{tournament_name: 'Cup', abbreviation: 'Cup', roles: ['主办'], status: 'draft'}], true);
+    assert.ok(elements(tree, node => node.type === Link && node.props.href === '/tournament-management/Cup').length);
 });

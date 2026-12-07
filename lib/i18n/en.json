@@ -1,4 +1,5 @@
 {
+  "比赛列表加载失败，请刷新重试。": "Could not load your tournaments. Refresh the page to try again.",
   "请补全轮次的开始日期": "Enter a start date for each round.",
   "轮次类型说明": "About round types",
   "赛制说明": "About elimination formats",

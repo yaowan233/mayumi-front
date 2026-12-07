@@ -1,5 +1,25 @@
 import type { RecommendationResponse } from "./recommendation.ts";
 
+export function createRecommendationRequests(load = fetchWebRecommendations) {
+    let active: {key: string; controller: AbortController; result: Promise<RecommendationResponse>} | undefined;
+    function cancel() {
+        active?.controller.abort();
+        active = undefined;
+    }
+    return {
+        cancel,
+        request(params: URLSearchParams, resume: boolean) {
+            const key = params.toString();
+            if (resume && active?.key === key) return active.result;
+            cancel();
+            const controller = new AbortController();
+            const result = load(params, controller.signal);
+            active = {key, controller, result};
+            return result;
+        },
+    };
+}
+
 export async function readRecommendationJson(response: Response) {
     try { return await response.json(); }
     catch { throw new Error(`推荐连接中断或网关返回空内容（HTTP ${response.status}），请稍后重试。`); }

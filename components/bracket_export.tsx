@@ -1,8 +1,9 @@
 "use client";
 import {useTranslations} from "@/components/language";
 
+import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
 import {BracketExportSkeleton} from "@/components/page_skeleton";
-import {useContext, useEffect, useMemo, useState} from "react";
+import {useContext, useMemo, useState} from "react";
 import {Button, Card, FieldError, Input, Label, TextField} from "@heroui/react";
 import {saveAs} from "file-saver";
 import CurrentUserContext from "@/app/user_context";
@@ -41,48 +42,40 @@ export function BracketExport({tournamentName}: {tournamentName: string}) {
     const t = useTranslations();
     const session = useContext(CurrentUserContext);
     const user = session?.currentUser;
-    const [loaded, setLoaded] = useState<{data: BracketExportInput; settings: ExportSettings; revision: number} | null>(null);
-    const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
-
-    useEffect(() => {
-        if (!user?.uid) return;
-        let cancelled = false;
-        const load = async () => {
-            setLoaded(null);
-            setError("");
-            try {
-                const tournament = await resolveManagedTournament(user.uid, tournamentName);
-                if (!tournament || !canConfigureTournamentBracket(tournament.roles)) throw new Error("仅赛事主办、直播成员和管理员可以配置比赛端导出");
-                const {data, settings: saved, revision} = await getBracketConfiguration(tournamentName);
-                const settings = initialSettings(data, saved);
-                if (!cancelled) setLoaded({data, settings, revision});
-            } catch (e) {
-                if (!cancelled) setError(e instanceof Error ? e.message : "加载失败，请重试");
-            }
-        };
-        void load();
-        return () => {cancelled = true;};
-    }, [user?.uid, tournamentName, reload]);
-
+    const resource = useManagementResource(["bracket-config", tournamentName], async uid => {
+        const tournament = await resolveManagedTournament(uid, tournamentName);
+        if (!tournament || !canConfigureTournamentBracket(tournament.roles)) throw new Error("仅赛事主办、直播成员和管理员可以配置比赛端导出");
+        const {data, settings, revision} = await getBracketConfiguration(tournamentName);
+        return {data, settings: initialSettings(data, settings), revision};
+    });
+    const onReload = async () => {
+        if (await resource.mutate()) setReload(value => value + 1);
+    };
     if (session?.isLoading) return <BracketExportSkeleton/>;
-    if (user === null) return <p className="text-default-500">{t("请先登录后查看比赛端配置。")}</p>;
-    if (error) return <div className="flex flex-col items-start gap-3"><p role="alert" className="text-danger">{t.feedback(error)}</p><Button variant="secondary" onPress={() => setReload((value) => value + 1)}>{t("重新加载")}</Button></div>;
-    if (!loaded) return <BracketExportSkeleton/>;
-    return <BracketExportEditor key={`${tournamentName}:${user?.uid}:${reload}`} data={loaded.data} initial={loaded.settings} initialRevision={loaded.revision} tournamentName={tournamentName} onReload={() => setReload((value) => value + 1)}/>;
+    if (!user) return <p className="text-default-500">{t("请先登录后查看比赛端配置。")}</p>;
+    if (resource.error) return <div className="flex flex-col items-start gap-3"><p role="alert" className="text-danger">{t.feedback(resource.error.message)}</p><Button variant="secondary" onPress={onReload}>{t("重新加载")}</Button></div>;
+    if (!resource.data) return <BracketExportSkeleton/>;
+    return <BracketExportEditor key={`${tournamentName}:${user.uid}:${reload}`} snapshot={resource.data} tournamentName={tournamentName} onReload={onReload}
+        onSave={next => resource.mutate(next, {revalidate: false})}/>;
 }
 
-function BracketExportEditor({data, initial, initialRevision, tournamentName, onReload}: {
+interface BracketSnapshot {
     data: BracketExportInput;
-    initial: ExportSettings;
-    initialRevision: number;
+    settings: ExportSettings;
+    revision: number;
+}
+
+function BracketExportEditor({snapshot, tournamentName, onReload, onSave}: {
+    snapshot: BracketSnapshot;
     tournamentName: string;
     onReload: () => void;
+    onSave: (next: BracketSnapshot) => Promise<unknown>;
 }) {
     const t = useTranslations();
-    const [settings, setSettings] = useState(initial);
+    const {value: editor, update: setEditor, finishEdit} = useEditBuffer(snapshot);
+    const {settings, revision, data} = editor;
     const [error, setError] = useState("");
-    const [revision, setRevision] = useState(initialRevision);
     const [pending, setPending] = useState<"save" | "export" | null>(null);
     const [saveMessage, setSaveMessage] = useState("");
     const [result, setResult] = useState<{message: string; warnings: string[]} | null>(null);
@@ -101,7 +94,7 @@ function BracketExportEditor({data, initial, initialRevision, tournamentName, on
     const hasErrors = Object.keys(acronymErrors).length > 0 || Object.keys(flagNameErrors).length > 0 || Object.values(roundOptions).some((options) => getBracketOptionsError(options));
 
     const updateSettings = (next: ExportSettings) => {
-        setSettings(next);
+        setEditor({...editor, settings: next});
         setError("");
         setResult(null);
         setSaveMessage("有未保存的配置修改");
@@ -117,7 +110,8 @@ function BracketExportEditor({data, initial, initialRevision, tournamentName, on
         try {
             const response = await saveBracketConfiguration(tournamentName, revision, roundOptions, settings.acronyms, settings.flagNames);
             saved = true;
-            setRevision(response.revision);
+            await onSave({...editor, revision: response.revision, settings: initialSettings(data, response.settings)});
+            finishEdit(editor);
             setSaveMessage("配置已保存，赛事主办和直播成员重新加载后即可使用。");
             if (exportFile) {
                 const {bracket, warnings} = generateBracket(data, {rounds: roundOptions, acronyms: settings.acronyms, flagNames: settings.flagNames});

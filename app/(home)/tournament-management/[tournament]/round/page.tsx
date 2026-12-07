@@ -2,7 +2,8 @@
 import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
-import React, {useCallback, useContext, useEffect, useState} from "react";
+import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
+import React, {useCallback, useContext, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
 import {Button, Card, FieldError, Input, Label, Switch, TextField} from "@heroui/react";
 import {useRouter} from "next/navigation";
@@ -45,15 +46,8 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
     const user = currentUser?.currentUser;
     const router = useRouter();
 
-    const [formData, setFormData] = useState<TournamentRoundInfo[]>([]);
-    const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
-    const [dirty, setDirty] = useState(false);
     const [errMsg, setErrMsg] = useState('');
-    const [canPublish, setCanPublish] = useState(false);
-    const [isApproved, setIsApproved] = useState(false);
-
     const createInitialFormData = useCallback((): TournamentRoundInfo => ({
         tournament_name: tournamentName,
         stage_name: '',
@@ -61,28 +55,14 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         is_lobby: false
     }), [tournamentName]);
 
-    useEffect(() => {
-        let mounted = true;
-        const fetchData = async () => {
-            if (user) {
-                try {
-                    const {managedTournament, roundDraft, metaDraft} = await scheduleWorkspace(user, tournamentName).round();
-                    if (!mounted) return;
-                    setCanPublish(canPublishManagedTournament(managedTournament, user.uid));
-                    setIsApproved(managedTournament?.status === "approved");
-                    const data = roundDraft.data;
-                    setFormData(data.length > 0 ? data : [createInitialFormData()]);
-                    setTournamentInfo(metaDraft.data);
-                } catch {
-                    if (mounted) setErrMsg("加载失败，请刷新重试");
-                } finally {
-                    if (mounted) setIsLoading(false);
-                }
-            }
-        };
-        void fetchData();
-        return () => { mounted = false; };
-    }, [user, tournamentName, createInitialFormData]);
+    const resource = useManagementResource(["round-editor", tournamentName], () => scheduleWorkspace(user!, tournamentName).round());
+    const snapshot = resource.data;
+    const initial = snapshot?.roundDraft.data.length ? snapshot.roundDraft.data : [createInitialFormData()];
+    const {value: formData, update: setFormData, finishEdit} = useEditBuffer(initial);
+    const dirty = initial !== formData;
+    const tournamentInfo = snapshot?.metaDraft.data;
+    const canPublish = canPublishManagedTournament(snapshot?.managedTournament, user?.uid);
+    const isApproved = snapshot?.managedTournament?.status === "approved";
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg('');
@@ -106,10 +86,11 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         let draftSaved = false;
         setPendingAction(action);
         try {
-            await saveDraftSection(tournamentName, "rounds", formData);
+            const saved = await saveDraftSection(tournamentName, "rounds", formData);
             invalidateScheduleWorkspace(tournamentName);
             draftSaved = true;
-            setDirty(false);
+            await resource.mutate(snapshot && {...snapshot, roundDraft: saved}, {revalidate: false});
+            finishEdit(formData);
             if (!shouldPublish) {
                 alert(t("轮次草稿已保存，公开页面尚未更新"));
                 return;
@@ -130,17 +111,16 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         const newFormData = [...formData];
         newFormData[index] = newData;
         setFormData(newFormData);
-        setDirty(true);
     };
 
     const removeRound = (index: number) => {
         const newFormData = [...formData];
         newFormData.splice(index, 1);
         setFormData(newFormData);
-        setDirty(true);
     };
 
-    if (isLoading || currentUser?.isLoading) return <ManagementSkeleton page="round"/>;
+    if (resource.isLoading || currentUser?.isLoading) return <ManagementSkeleton page="round"/>;
+    if (!snapshot || resource.error) return <p role="alert">{t("加载失败，请刷新重试")}</p>;
 
     return (
         <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8 pb-32">
@@ -179,7 +159,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                 <Button
                     fullWidth
                     variant="outline"
-                    onPress={() => {setFormData((prev) => [...prev, createInitialFormData()]); setDirty(true);}}
+                    onPress={() => {setFormData((prev) => [...prev, createInitialFormData()]);}}
                     className="h-16 border-dashed text-default-500 hover:text-primary"
                 >
                     <PlusIcon/>

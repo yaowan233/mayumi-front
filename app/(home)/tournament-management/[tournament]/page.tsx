@@ -2,23 +2,22 @@
 import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {DashboardSkeleton} from "@/components/page_skeleton";
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
 import {Button, Card, Chip} from "@heroui/react";
+import useSWR from "swr";
+import {fetchBrowserJson} from "@/lib/client-api";
+import {useManagedTournaments} from "@/lib/use_managed_tournaments";
 import {siteConfig} from "@/config/site";
 import {
     ADMIN_ROLE,
     canConfigureTournamentBracket,
-    getAdminTournamentManagementInfo,
-    getTournamentManagementInfo,
-    isAdminUser,
 } from "@/lib/tournament_management";
 import {
     DraftSection,
-    DraftStatus,
     getDraftStatus,
     PublishDraftOptions,
     publishTournamentDraft,
@@ -81,10 +80,6 @@ const ScheduleIcon = () => (
 export default function ManagementHomePage(props: { params: Promise<{ tournament: string }> }) {
     const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
-    const [myRoles, setMyRoles] = useState<string[]>([]);
-    const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayers>({groups: undefined, players: []});
-    const [draftStatus, setDraftStatus] = useState<DraftStatus | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     const [publishingTarget, setPublishingTarget] = useState<string | null>(null);
     const [publishError, setPublishError] = useState("");
     const router = useRouter();
@@ -94,54 +89,16 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
 
     const link_prefix = tournamentManagementPath(tournament_abbr);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
-                try {
-                    // 1. 先获取所有管理权限信息 (包含简称和全称的对应关系)
-                    const isAdmin = isAdminUser(currentUser.currentUser.uid);
-                    const manageData = isAdmin
-                        ? await getAdminTournamentManagementInfo()
-                        : await getTournamentManagementInfo(currentUser.currentUser.uid);
-
-                    // 2. 在本地查找当前比赛 (通过 URL 参数的简称匹配)
-                    const currentTournament = manageData.find(
-                        info => info.abbreviation === tournament_abbr
-                    );
-
-                    if (currentTournament) {
-                        // 找到比赛了，设置权限
-                        setMyRoles(currentTournament.roles || []);
-
-                        // 3. 后端比赛管理接口使用 abbreviation 作为 tournament_name 参数
-                        try {
-                            const [playersData, currentDraftStatus] = await Promise.all([
-                                getPlayers(currentTournament.abbreviation, 120),
-                                (currentTournament.roles ?? []).some((role) => [ADMIN_ROLE, "主办", "选图", "时间安排"].includes(role))
-                                    ? getDraftStatus(currentTournament.abbreviation)
-                                    : Promise.resolve(null),
-                            ]);
-                            setTournamentPlayers(playersData);
-                            setDraftStatus(currentDraftStatus);
-                        } catch (err) {
-                            console.error("Failed to load tournament dashboard status:", err);
-                        }
-                    } else {
-                        console.warn("未找到匹配的比赛权限:", tournament_abbr);
-                        setMyRoles([]);
-                    }
-                } catch (e) {
-                    console.error("Failed to load dashboard data", e);
-                } finally {
-                    setIsLoading(false);
-                }
-            } else if (currentUser?.currentUser === null) {
-                setIsLoading(false);
-            }
-        };
-        fetchData();
-    }, [currentUser, tournament_abbr]);
+    const uid = currentUser?.currentUser?.uid;
+    const {data: tournaments, error: listError, isLoading, mutate: refreshTournaments} = useManagedTournaments(uid);
+    const tournament = tournaments?.find(info => info.abbreviation === tournament_abbr);
+    const myRoles = tournament?.roles ?? [];
+    const canReadDraft = myRoles.some(role => [ADMIN_ROLE, "主办", "选图", "时间安排"].includes(role));
+    const {data: tournamentPlayers, error: playersError} = useSWR(tournament && uid
+        ? [`${siteConfig.backend_url}/api/players?tournament_name=${encodeURIComponent(tournament_abbr)}`, uid] as const
+        : null, ([url]) => fetchBrowserJson<TournamentPlayers>(url));
+    const {data: draftStatus, mutate: refreshDraftStatus} = useSWR(canReadDraft && uid
+        ? ["dashboard-draft-status", uid, tournament_abbr] as const : null, ([, , name]) => getDraftStatus(name));
 
     const hasAdminAccess = myRoles.includes(ADMIN_ROLE);
     const canPublish = hasAdminAccess || myRoles.includes('主办');
@@ -152,11 +109,12 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
         try {
             const result = await publishTournamentDraft(tournament_abbr, options);
             alert(result.message);
+            void refreshTournaments();
             if (result.new_abbr !== tournament_abbr) {
                 router.replace(tournamentManagementPath(result.new_abbr));
                 return;
             }
-            setDraftStatus(await getDraftStatus(tournament_abbr));
+            await refreshDraftStatus();
             router.refresh();
         } catch (error) {
             setPublishError(error instanceof Error ? error.message : "发布失败，请稍后重试");
@@ -220,15 +178,18 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
             href: `${link_prefix}/team`,
             icon: <TeamIcon/>,
             allowed: hasAdminAccess || myRoles.includes('主办'),
-            disabled: !tournamentPlayers.groups, // 团队赛才可用
-            disabledReason: "仅团队赛可用"
+            disabled: !tournamentPlayers?.groups, // 团队赛才可用
+            disabledReason: tournamentPlayers ? "仅团队赛可用" : playersError ? "加载失败，请重试" : "加载中..."
         },
     ];
 
     const guideItems = menuItems.filter(item => item.allowed && !item.disabled && item.guide);
 
-    if (isLoading || currentUser?.isLoading) {
+    if (currentUser?.isLoading || (isLoading && !tournaments)) {
         return <DashboardSkeleton/>;
+    }
+    if (listError && !tournaments) {
+        return <p role="alert" className="text-sm text-danger">{t("比赛列表加载失败，请刷新重试。")}</p>;
     }
 
     return (
@@ -417,14 +378,6 @@ const DashboardCard = ({item}: { item: MenuItem }) => {
             {card}
         </Link>
     );
-}
-
-// --- 子组件：加载骨架 ---
-// --- 数据获取 ---
-async function getPlayers(tournament_name: string, revalidate_time: number = 0): Promise<TournamentPlayers> {
-    const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + encodeURIComponent(tournament_name),
-        {next: {revalidate: revalidate_time}})
-    return await res.json()
 }
 
 interface MenuItem {

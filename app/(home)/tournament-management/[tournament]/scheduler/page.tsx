@@ -3,8 +3,8 @@ import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournamen
 import {useLocale, useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
-import React, {type Key, useContext, useEffect, useState, useSyncExternalStore} from "react";
-import {TournamentRoundInfo} from "@/app/(home)/tournament-management/[tournament]/round/page";
+import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
+import React, {type Key, useContext, useState, useSyncExternalStore} from "react";
 import CurrentUserContext from "@/app/user_context";
 import {
     Accordion,
@@ -30,8 +30,7 @@ import {
 import Link from "next/link";
 import {siteConfig} from "@/config/site";
 import {isScheduleVisible} from "@/lib/schedule_possibilities";
-import {TournamentPlayers, Player, Team} from "@/app/tournaments/[tournament]/participants/page";
-import {TournamentInfo} from "@/components/homepage";
+import {Player, Team} from "@/app/tournaments/[tournament]/participants/page";
 import {canPublishManagedTournament} from "@/lib/tournament_management";
 import {
     formatLocalDateTime,
@@ -78,58 +77,31 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
     const currentUser = useContext(CurrentUserContext);
     const user = currentUser?.currentUser;
 
-    // State
-    const [roundInfo, setRoundInfo] = useState<TournamentRoundInfo[]>([]);
-    const [scheduleInfo, setScheduleInfo] = useState<Schedule[]>([]);
-    const [tournamentPlayers, setMembers] = useState<TournamentPlayers>({players: []});
-    const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(null);
-
-    const [selectedRound, setSelectedRound] = useState<string | undefined>();
-    const [isLoading, setIsLoading] = useState(true);
+    const resource = useManagementResource(["schedule-editor", tournamentName], () => scheduleWorkspace(user!, tournamentName).scheduler());
+    const snapshot = resource.data;
+    const roundInfo = snapshot?.roundDraft.data ?? [];
+    const savedSchedules = snapshot?.scheduleDraft.data ?? [];
+    const {value: scheduleInfo, update: setScheduleInfo, finishEdit} = useEditBuffer(savedSchedules);
+    const tournamentPlayers = snapshot?.players;
+    const tournamentInfo = snapshot?.metaDraft.data;
+    const [chosenRound, setSelectedRound] = useState<string>();
+    const selectedRound = roundInfo.find(round => round.stage_name === chosenRound)?.stage_name ?? roundInfo.at(-1)?.stage_name;
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
     const [errMsg, setErrMsg] = useState('');
-    const [canPublish, setCanPublish] = useState(false);
-    const [isApproved, setIsApproved] = useState(false);
-    const [savedSchedules, setSavedSchedules] = useState<Schedule[]>([]);
-
-    useEffect(() => {
-        let mounted = true;
-        const fetchData = async () => {
-            if (user) {
-                try {
-                    const {managedTournament, roundDraft, metaDraft, scheduleDraft, players} = await scheduleWorkspace(user, tournamentName).scheduler();
-                    if (!mounted) return;
-                    setCanPublish(canPublishManagedTournament(managedTournament, user.uid));
-                    setIsApproved(managedTournament?.status === "approved");
-                    const rounds = roundDraft.data;
-                    setRoundInfo(rounds);
-                    setScheduleInfo(scheduleDraft.data);
-                    setSavedSchedules(scheduleDraft.data);
-                    setMembers(players);
-                    setTournamentInfo(metaDraft.data);
-                    if (rounds.length > 0) setSelectedRound(rounds[rounds.length - 1].stage_name);
-                } catch {
-                    if (mounted) setErrMsg("加载数据失败");
-                } finally {
-                    if (mounted) setIsLoading(false);
-                }
-            }
-        };
-        void fetchData();
-        return () => { mounted = false; };
-    }, [user, tournamentName]);
+    const canPublish = canPublishManagedTournament(snapshot?.managedTournament, user?.uid);
+    const isApproved = snapshot?.managedTournament?.status === "approved";
 
     // 核心逻辑修改：根据比赛类型决定下拉框显示谁
     // 1. 获取所有 Staff (裁判/解说等) - 这部分始终是人
-    const staffMembers = tournamentPlayers.players || [];
+    const staffMembers = tournamentPlayers?.players || [];
 
     // 2. 获取参赛单位 (队伍 或 个人)
     // 当前轮次是否为单人预选赛（团队赛中的特殊轮次）
     const currentRoundInfo = roundInfo.find(r => r.stage_name === selectedRound);
     const isSoloRound = currentRoundInfo?.is_solo_qualifier ?? false;
     const participantsSource = (tournamentInfo?.is_group && !isSoloRound)
-        ? (tournamentPlayers.groups?.filter(group => group.is_verified) || []) // 团队赛：只显示已审核队伍
-        : (tournamentPlayers.players?.filter(p => p.player) || []); // 个人赛 / 单人预选赛：显示选手
+        ? (tournamentPlayers?.groups?.filter(group => group.is_verified) || []) // 团队赛：只显示已审核队伍
+        : (tournamentPlayers?.players?.filter(p => p.player) || []); // 个人赛 / 单人预选赛：显示选手
 
     const handleSave = async (action: DraftAction) => {
         setErrMsg('');
@@ -158,8 +130,8 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             const saved = await saveDraftSection(tournamentName, "schedule", payload);
             invalidateScheduleWorkspace(tournamentName);
             draftSaved = true;
-            setScheduleInfo(saved.data);
-            setSavedSchedules(saved.data);
+            await resource.mutate(snapshot && {...snapshot, scheduleDraft: saved}, {revalidate: false});
+            finishEdit(scheduleInfo);
 
             let syncSummary = "";
             if (selectedRound && matchUrlsChanged && matchUrls.length > 0) {
@@ -231,7 +203,8 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
         setScheduleInfo([...scheduleInfo, newSchedule]);
     };
 
-    if (isLoading || currentUser?.isLoading) return <ManagementSkeleton page="scheduler"/>;
+    if (resource.isLoading || currentUser?.isLoading) return <ManagementSkeleton page="scheduler"/>;
+    if (!snapshot || resource.error) return <p role="alert">{t("加载数据失败")}</p>;
 
     return (
         <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8 pb-32">

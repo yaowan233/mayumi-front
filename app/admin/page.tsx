@@ -3,6 +3,8 @@ import {tournamentPath} from "@/lib/tournament_routes";
 import {LanguageSwitch, useTranslations} from "@/components/language";
 import {TournamentTime} from "@/components/tournament_time";
 import {StaffNotificationSettings} from "@/components/staff_notification_settings";
+import {useManagementResource} from "@/lib/use_management_resource";
+import {fetchBrowserJson} from "@/lib/client-api";
 import {useContext, useEffect, useMemo, useState} from "react";
 import { siteConfig } from "@/config/site";
 
@@ -32,9 +34,6 @@ const statusLabelMap: Record<string, string> = {
 
 export default function AdminPage() {
     const t = useTranslations();
-    const [tournaments, setTournaments] = useState<TournamentInfo[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-
     // 驳回相关的状态
     const [isRejectOpen, setIsRejectOpen] = useState(false);
     const [selectedTournament, setSelectedTournament] = useState<string | null>(null);
@@ -44,22 +43,8 @@ export default function AdminPage() {
     const router = useRouter();
     const isAuthorized = useMemo(() => currentUser?.currentUser?.uid === 3162675, [currentUser]);
 
-    const fetchTournaments = async () => {
-        try {
-            const res = await fetch(`${siteConfig.backend_url}/api/admin/tournaments`, {
-                credentials: 'include'
-            });
-            if (res.status === 403) {
-                return;
-            }
-            const data = await res.json();
-            setTournaments(data);
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    const {data: tournaments = [], error, isLoading, mutate: fetchTournaments} = useManagementResource(
+        isAuthorized ? ["admin-tournaments"] : null, () => fetchBrowserJson<TournamentInfo[]>(`${siteConfig.backend_url}/api/admin/tournaments`));
 
     useEffect(() => {
         if (!currentUser || currentUser.isLoading) {
@@ -71,16 +56,6 @@ export default function AdminPage() {
         }
     }, [currentUser, isAuthorized, router]);
 
-    useEffect(() => {
-        if (isAuthorized) {
-            const timer = window.setTimeout(() => {
-                void fetchTournaments();
-            }, 0);
-
-            return () => window.clearTimeout(timer);
-        }
-    }, [isAuthorized]);
-
     if (!isAuthorized) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center gap-4">
@@ -89,6 +64,8 @@ export default function AdminPage() {
             </div>
         );
     }
+
+    if (error) return <p role="alert">{t("比赛列表加载失败，请刷新重试。")}</p>;
 
     // 处理通过
     const handleApprove = async (name: string) => {
@@ -153,7 +130,7 @@ export default function AdminPage() {
         <div className="w-full max-w-7xl mx-auto px-4 py-8">
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-3xl font-black text-foreground">{t("后台管理 - 赛事审核")}</h1>
-                <div className="flex items-center gap-2"><LanguageSwitch/><Button variant="secondary" onPress={fetchTournaments} isPending={isLoading}>
+                <div className="flex items-center gap-2"><LanguageSwitch/><Button variant="secondary" onPress={() => void fetchTournaments()} isPending={isLoading}>
                     {t("刷新列表")}
                 </Button></div>
             </div>

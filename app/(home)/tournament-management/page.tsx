@@ -4,13 +4,9 @@ import {useTranslations} from "@/components/language";
 import {buttonVariants, Card, Chip, Tooltip} from "@heroui/react";
 import NextLink from "next/link";
 import {ManagementListSkeleton} from "@/components/page_skeleton";
-import {useContext, useEffect, useState} from "react";
+import {useContext} from "react";
 import CurrentUserContext from "@/app/user_context";
-import {
-    getAdminTournamentManagementInfo,
-    getTournamentManagementInfo,
-    isAdminUser,
-} from "@/lib/tournament_management";
+import {useManagedTournaments} from "@/lib/use_managed_tournaments";
 
 const PlusIcon = () => (
     <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -85,33 +81,9 @@ const getRoleChipClass = (role: string) => {
 export default function TournamentManagementPage() {
     const t = useTranslations();
     const currentUser = useContext(CurrentUserContext);
-    const [tournamentManagementInfo, setTournamentManagementInfo] = useState<TournamentManagementInfo[] | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-
-    const isLoggedIn = !!currentUser?.currentUser;
-
-    useEffect(() => {
-        const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
-                try {
-                    const data = isAdminUser(currentUser.currentUser.uid)
-                        ? await getAdminTournamentManagementInfo()
-                        : await getTournamentManagementInfo(currentUser.currentUser.uid);
-                    data.sort((a, b) => new Date(b.start_date ?? 0).getTime() - new Date(a.start_date ?? 0).getTime());
-                    setTournamentManagementInfo(data);
-                } catch (e) {
-                    console.error("Failed to load management info", e);
-                } finally {
-                    setIsLoading(false);
-                }
-            } else {
-                setIsLoading(false);
-            }
-        };
-
-        fetchData();
-    }, [currentUser]);
+    const uid = currentUser?.currentUser?.uid;
+    const {data: tournamentManagementInfo, isLoading} = useManagedTournaments(uid);
+    const isLoggedIn = !!uid;
 
     return (
         <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8">
@@ -137,7 +109,7 @@ export default function TournamentManagementPage() {
             </div>
 
             {/* 内容区 */}
-            {isLoading || currentUser?.isLoading ? (
+            {currentUser?.isLoading || (isLoading && tournamentManagementInfo === undefined) ? (
                 <ManagementListSkeleton/>
             ) : !isLoggedIn ? (
                 // 未登录 (保持不变)
@@ -227,6 +199,8 @@ export default function TournamentManagementPage() {
                         );
                     })}
                 </div>
+            ) : tournamentManagementInfo === undefined ? (
+                <p role="alert" className="text-sm text-danger">{t("比赛列表加载失败，请刷新重试。")}</p>
             ) : (
                 // 无数据 (保持不变)
                 <div className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-default-200 dark:border-default-100 rounded-2xl bg-default-50 dark:bg-zinc-900/30">

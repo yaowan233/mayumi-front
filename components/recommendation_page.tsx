@@ -12,7 +12,7 @@ export function RecommendationPage() {
     const session = useContext(CurrentUserContext);
     if (session?.isLoading) return <div role="status" aria-label={t("正在加载用户信息")} className="flex justify-center py-16"><Spinner/></div>;
     const user = session?.currentUser;
-    if (!user) {
+    if (!user || !session?.recommendationRequests) {
         const unavailable = !!session?.error;
         const params = new URLSearchParams({client_id: siteConfig.client_id, redirect_uri: `${siteConfig.web_url}/oauth`, response_type: "code", scope: "public"});
         return <section className="mx-auto max-w-xl rounded-2xl border border-zinc-200 bg-white px-8 py-12 text-center dark:border-white/10 dark:bg-zinc-900">
@@ -22,5 +22,5 @@ export function RecommendationPage() {
         </section>;
     }
     const mode = ["osu", "taiko", "fruits", "mania"].includes(user.playmode ?? "") ? user.playmode! : "osu";
-    return <RecommendationExplorer key={`${user.uid}:${mode}`} currentUserId={user.uid} defaultMode={mode}/>;
+    return <RecommendationExplorer key={`${user.uid}:${mode}`} currentUserId={user.uid} defaultMode={mode} requests={session.recommendationRequests}/>;
 }

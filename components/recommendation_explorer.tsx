@@ -1,11 +1,12 @@
 "use client";
 import {useLocale, useTranslations} from "@/components/language";
 
+import useSWR from "swr";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Card, Slider } from "@heroui/react";
 import Image from "next/image";
 import { activeFilterChips } from "@/lib/recommendation-ux";
-import { fetchWebRecommendations, readRecommendationJson } from "@/lib/recommendation-client";
+import { type createRecommendationRequests, readRecommendationJson } from "@/lib/recommendation-client";
 import { recommendationInsights } from "@/lib/recommendation-insights";
 import { recommendationPpDisplay } from "@/lib/recommendation-pp";
 import { profileStyleFilters, referenceRanges, validProfileReference, type ProfileReference } from "@/lib/profile-reference";
@@ -142,16 +143,28 @@ const visibleColumns = detailed ? columns : columns.filter(column => ["星级", 
     </div>;
 }
 
-export function RecommendationExplorer({ currentUserId, defaultMode = "osu" }: { currentUserId: number; defaultMode?: Mode }) {
+interface RecommendationView {
+    filters: Filters;
+    result: RecommendationResponse | null;
+    resultFilters: Filters | null;
+    pending: Filters | null;
+    detailed: boolean;
+    error: string;
+}
+
+export function RecommendationExplorer({ currentUserId, defaultMode = "osu", requests }: { currentUserId: number; defaultMode?: Mode; requests: ReturnType<typeof createRecommendationRequests> }) {
     const t = useTranslations();
-    const [filters, setFilters] = useState<Filters>(() => personalDefaults(currentUserId, defaultMode));
+    const {data: view, mutate: remember} = useSWR<RecommendationView>(["recommendation-view", currentUserId, defaultMode], null);
+    const [restored] = useState(view);
+    const [filters, setFilters] = useState<Filters>(() => restored?.filters ?? personalDefaults(currentUserId, defaultMode));
+    const [pending, setPending] = useState<Filters | null>(restored ? restored.pending : filters);
     const ranges: FeatureRanges = JSON.parse(filters.featureRanges);
     const locale = useLocale();
     const chips = activeFilterChips(filters, currentUserId, t);
-    const [detailed, setDetailed] = useState(false);
-    const [resultFilters, setResultFilters] = useState<Filters | null>(null);
-    const [result, setResult] = useState<RecommendationResponse | null>(null);
-    const [error, setError] = useState("");
+    const [detailed, setDetailed] = useState(restored?.detailed ?? false);
+    const [resultFilters, setResultFilters] = useState<Filters | null>(restored?.resultFilters ?? null);
+    const [result, setResult] = useState<RecommendationResponse | null>(restored?.result ?? null);
+    const [error, setError] = useState(restored?.error ?? "");
     const [loading, setLoading] = useState(false);
     const controller = useRef<AbortController | null>(null);
     const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -186,7 +199,13 @@ export function RecommendationExplorer({ currentUserId, defaultMode = "osu" }: {
         return () => { clearTimeout(timer); controller.abort(); };
     }, [profileRequested, profileIdentity, filters.mode, profileUid, profileKeys]);
 
+    useEffect(() => {
+        void remember({filters, result, resultFilters, pending, detailed, error}, {revalidate: false});
+    }, [remember, filters, result, resultFilters, pending, detailed, error]);
+
     function updateFilters(patch: Partial<Filters>) {
+        requests.cancel();
+        setPending(null);
         if (autoTimer.current) clearTimeout(autoTimer.current);
         controller.current?.abort();
         setLoading(false);
@@ -207,7 +226,7 @@ export function RecommendationExplorer({ currentUserId, defaultMode = "osu" }: {
         updateFilters({ [key]: value });
     }
 
-    const recommend = useCallback(async (requestedFilters: Filters) => {
+    const recommend = useCallback(async (requestedFilters: Filters, resume = false) => {
         controller.current?.abort();
         setLoading(false);
         const current = new AbortController();
@@ -216,23 +235,25 @@ export function RecommendationExplorer({ currentUserId, defaultMode = "osu" }: {
         setResult(null);
         const params = new URLSearchParams(Object.entries(requestedFilters).map(([key, value]) => [key, String(value)]));
         try { parseFilters(params); }
-        catch (reason) { setError(reason instanceof Error ? reason.message : "请检查条件"); return; }
+        catch (reason) { setPending(null); setError(reason instanceof Error ? reason.message : "请检查条件"); return; }
+        setPending(requestedFilters);
         setLoading(true);
         try {
-            const data = await fetchWebRecommendations(params, current.signal);
+            const data = await requests.request(params, resume);
             if (!current.signal.aborted) { setResult(data); setResultFilters(requestedFilters); }
         } catch (reason) {
             if (!current.signal.aborted) setError(reason instanceof Error ? reason.message : "网络异常，请重试");
-        } finally { if (!current.signal.aborted) setLoading(false); }
-    }, []);
+        } finally { if (!current.signal.aborted) { setLoading(false); setPending(null); } }
+    }, [requests]);
 
     useEffect(() => {
-        autoTimer.current = setTimeout(() => { void recommend(personalDefaults(currentUserId, defaultMode)); }, 100);
+        const request = restored ? restored.pending : personalDefaults(currentUserId, defaultMode);
+        if (request) autoTimer.current = setTimeout(() => { void recommend(request, true); }, 100);
         return () => {
             if (autoTimer.current) clearTimeout(autoTimer.current);
             controller.current?.abort();
         };
-    }, [currentUserId, defaultMode, recommend]);
+    }, [currentUserId, defaultMode, recommend, restored]);
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -241,6 +262,8 @@ export function RecommendationExplorer({ currentUserId, defaultMode = "osu" }: {
     }
 
     function reset() {
+        requests.cancel();
+        setPending(null);
         if (autoTimer.current) clearTimeout(autoTimer.current);
         controller.current?.abort();
         setLoading(false);
@@ -272,7 +295,7 @@ export function RecommendationExplorer({ currentUserId, defaultMode = "osu" }: {
                                 <label className="block text-sm font-semibold">{t("游玩目标")}<select className={inputClass} value={filters.target} onChange={event => change("target", event.target.value as Filters["target"])}><option value="farm">{t("轻松刷分")}</option><option value="balanced">{t("适合我的")}</option><option value="peak">{t("挑战一下")}</option><option value="style">{t("熟悉的风格")}</option></select></label>
                             </>}
                             <div className="flex items-center gap-3"><Button type="submit" isDisabled={loading} className="w-full bg-primary font-bold text-white">{loading ? t("正在推荐…") : t("更新推荐 →")}</Button>
-                                {loading && <button type="button" onClick={() => { controller.current?.abort(); setLoading(false); }} className="shrink-0 text-xs text-zinc-500">{t("取消")}</button>}
+                                {loading && <button type="button" onClick={() => { requests.cancel(); controller.current?.abort(); setPending(null); setLoading(false); }} className="shrink-0 text-xs text-zinc-500">{t("取消")}</button>}
                             </div>
                             {filters.mode === "mania" && <div className="col-span-full flex items-start gap-3">
                                 <span className="shrink-0 py-2.5 text-sm font-semibold">{t("键数")}</span>

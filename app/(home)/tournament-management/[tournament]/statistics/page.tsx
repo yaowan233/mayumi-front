@@ -3,7 +3,9 @@ import {tournamentNameFromParam, tournamentPath, tournamentManagementPath} from 
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {useManagementResource} from "@/lib/use_management_resource";
+import {fetchBrowserJson} from "@/lib/client-api";
+import React, { useContext, useMemo, useState } from "react";
 import { TournamentRoundInfo } from "@/app/(home)/tournament-management/[tournament]/round/page";
 import CurrentUserContext from "@/app/user_context";
 import {Button, Card, Chip, Spinner, Tabs} from "@heroui/react";
@@ -96,17 +98,21 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
     const currentUser = useContext(CurrentUserContext);
 
     // Round Info State
-    const [roundInfo, setRoundInfo] = useState<TournamentRoundInfo[]>([]);
-    const [selectedRound, setSelectedRound] = useState<string | undefined>();
-    const [isLoading, setIsLoading] = useState(true);
+    const rounds = useManagementResource(["published-rounds", tournamentName], () => getRoundInfo(tournamentName));
+    const roundInfo = rounds.data ?? [];
+    const [chosenRound, setSelectedRound] = useState<string>();
+    const selectedRound = roundInfo.find(round => round.stage_name === chosenRound)?.stage_name ?? roundInfo.at(-1)?.stage_name;
     const [isUpdating, setIsUpdating] = useState(false);
-    const [publicationStatus, setPublicationStatus] = useState<StatisticsPublicationStatus | null>(null);
-    const [isPublicationLoading, setIsPublicationLoading] = useState(false);
+    const publicationQuery = new URLSearchParams({tournament_name: tournamentName, stage_name: selectedRound ?? ""});
+    const publication = useManagementResource(selectedRound ? ["statistics-publication", tournamentName, selectedRound] : null,
+        () => fetchBrowserJson<StatisticsPublicationStatus>(`${siteConfig.backend_url}/api/statistics-publication?${publicationQuery}`));
+    const {data: publicationStatus, isLoading: isPublicationLoading, mutate: fetchPublicationStatus} = publication;
     const [isChangingPublication, setIsChangingPublication] = useState(false);
 
     // Score Management State
-    const [allScores, setAllScores] = useState<TournamentScore[]>([]); // Cache all scores
-    const [isScoresLoading, setIsScoresLoading] = useState(false);
+    const {data: allScores = [], isLoading: isScoresLoading, mutate: fetchAllScores} = useManagementResource(
+        ["scores-preview", tournamentName], () => fetchBrowserJson<TournamentScore[]>(
+            `${siteConfig.backend_url}/api/scores?${new URLSearchParams({tournament_name: tournamentName, preview: "true"})}`));
     const [isAddScoreOpen, setIsAddScoreOpen] = useState(false);
     const [newScore, setNewScore] = useState<Partial<TournamentScore>>({
         mod: [],
@@ -116,94 +122,6 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
         max_combo: 0
     });
     const [isSavingScore, setIsSavingScore] = useState(false);
-
-    useEffect(() => {
-        const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
-                try {
-                    const data = await getRoundInfo(tournamentName);
-                    setRoundInfo(data);
-                    if (data.length > 0) {
-                        setSelectedRound(data[data.length - 1].stage_name);
-                    }
-                } catch (e) {
-                    console.error("Failed to load rounds", e);
-                } finally {
-                    setIsLoading(false);
-                }
-            }
-        };
-        fetchData();
-    }, [currentUser, tournamentName]);
-
-    // Fetch ALL scores for the tournament (Cache)
-    const fetchAllScores = useCallback(async () => {
-        setIsScoresLoading(true);
-        try {
-            const query = new URLSearchParams({
-                tournament_name: tournamentName,
-                preview: "true",
-            });
-            const res = await fetch(`${siteConfig.backend_url}/api/scores?${query}`, {
-                credentials: "include",
-                cache: "no-store",
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setAllScores(data);
-            } else {
-                setAllScores([]);
-            }
-        } catch (e) {
-            console.error("Failed to load scores", e);
-            setAllScores([]);
-        } finally {
-            setIsScoresLoading(false);
-        }
-    }, [tournamentName]);
-
-    const fetchPublicationStatus = useCallback(async () => {
-        if (!selectedRound) {
-            setPublicationStatus(null);
-            return;
-        }
-        setIsPublicationLoading(true);
-        try {
-            const query = new URLSearchParams({
-                tournament_name: tournamentName,
-                stage_name: selectedRound,
-            });
-            const response = await fetch(`${siteConfig.backend_url}/api/statistics-publication?${query}`, {
-                credentials: "include",
-                cache: "no-store",
-            });
-            if (!response.ok) throw new Error(`发布状态请求失败 (${response.status})`);
-            setPublicationStatus(await response.json());
-        } catch (error) {
-            console.error("Failed to load statistics publication status", error);
-            setPublicationStatus(null);
-        } finally {
-            setIsPublicationLoading(false);
-        }
-    }, [selectedRound, tournamentName]);
-
-    // Initial fetch of scores
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            void fetchAllScores();
-        }, 0);
-
-        return () => window.clearTimeout(timer);
-    }, [fetchAllScores]);
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            void fetchPublicationStatus();
-        }, 0);
-
-        return () => window.clearTimeout(timer);
-    }, [fetchPublicationStatus]);
 
     const displayScores = useMemo(
         () => selectedRound ? allScores.filter((score) => score.stage_name === selectedRound) : [],
@@ -313,7 +231,7 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
                 alert(t("操作失败: {0}", await response.text()));
                 return;
             }
-            setPublicationStatus(await response.json());
+            await fetchPublicationStatus(await response.json(), {revalidate: false});
         } catch {
             alert(t("操作失败: 网络错误"));
         } finally {
@@ -331,7 +249,8 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
         );
     };
 
-    if (isLoading || currentUser?.isLoading) return <ManagementSkeleton page="statistics"/>;
+    if (rounds.isLoading || currentUser?.isLoading) return <ManagementSkeleton page="statistics"/>;
+    if (!rounds.data || rounds.error) return <p role="alert">{t("加载失败，请刷新重试")}</p>;
 
     return (
         <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8">
@@ -625,5 +544,6 @@ export default function EditStatisticsPage(props: { params: Promise<{ tournament
 async function getRoundInfo(tournament_name: string): Promise<TournamentRoundInfo[]> {
     const data = await fetch(siteConfig.backend_url + `/api/tournament-round-info?tournament_name=${encodeURIComponent(tournament_name)}`,
         { next: { revalidate: 10 } });
+    if (!data.ok) throw new Error("加载数据失败");
     return await data.json();
 }

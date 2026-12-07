@@ -1,5 +1,6 @@
 import {TournamentInfo} from "@/components/homepage";
 import {siteConfig} from "@/config/site";
+import {ApiRequestError} from "@/lib/client-api";
 
 export const ADMIN_UIDS = [3162675];
 export const ADMIN_ROLE = "管理员";
@@ -27,6 +28,7 @@ export async function getTournamentManagementInfo(uid: number): Promise<ManagedT
     const data = await fetch(siteConfig.backend_url + `/api/tournament-management-info?uid=${uid}`, {
         next: {revalidate: 10},
     });
+    if (!data.ok) throw new ApiRequestError(data.status);
     return await data.json();
 }
 
@@ -34,7 +36,7 @@ export async function getAdminTournamentManagementInfo(): Promise<ManagedTournam
     const res = await fetch(`${siteConfig.backend_url}/api/admin/tournaments`, {
         credentials: "include",
     });
-    if (!res.ok) throw new Error("Failed to fetch admin tournaments");
+    if (!res.ok) throw new ApiRequestError(res.status);
 
     const data: TournamentInfo[] = await res.json();
     return data.map((item) => ({

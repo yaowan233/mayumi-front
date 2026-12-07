@@ -2,14 +2,16 @@
 import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
-import React, {useContext, useEffect, useState} from "react";
+import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
+import React, {useContext, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
-import {TournamentInfo} from "@/components/homepage";
 import {TournamentInfoForm} from "@/components/tournament_info_form";
 import {Button, Card, } from "@heroui/react";
 import {useRouter} from "next/navigation";
-import {canPublishManagedTournament, resolveManagedTournament} from "@/lib/tournament_management";
-import {getDraftSection, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
+import {useManagedTournaments} from "@/lib/use_managed_tournaments";
+import {invalidateScheduleWorkspace} from "@/lib/schedule_workspace";
+import {canPublishManagedTournament} from "@/lib/tournament_management";
+import {getTournamentMetaDraft, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
 import {ManagementBackLink} from "@/components/management_back_link";
 import {registrationTimeError} from "@/lib/tournament_timing";
@@ -28,66 +30,20 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
-    const [isLoadingData, setIsLoadingData] = useState(true);
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
     const [errMsg, setErrMsg] = useState('');
-    const [canPublish, setCanPublish] = useState(false);
-    const [isApproved, setIsApproved] = useState(false);
+    const uid = currentUser?.currentUser?.uid;
+    const managed = useManagedTournaments(uid);
+    const tournament = managed.data?.find(item => item.abbreviation === tournamentName);
+    const canPublish = canPublishManagedTournament(tournament, uid);
+    const isApproved = tournament?.status === "approved";
 
-    const [formData, setFormData] = useState<TournamentInfo>({
-        name: '',
-        abbreviation: '',
-        pic_url: '',
-        theme_color: '#006FEE',
-        start_date: '',
-        end_date: '',
-        is_group: false,
-        mode: 'osu',
-        rank_min: undefined,
-        rank_max: undefined,
-        description: '',
-        rules_info: '',
-        staff_registration_info: '',
-        tournament_schedule_info: '',
-        registration_info: '',
-        referee: true,
-        commentator: true,
-        streamer: true,
-        mappooler: true,
-        custom_mapper: true,
-        designer: true,
-        donator: true,
-        scheduler: true,
-        map_tester: true,
-        links: [],
-        status: 'pending',
-        reject_reason: ''
-    });
+    const draft = useManagementResource(["meta", tournamentName], () => getTournamentMetaDraft(tournamentName));
+    const {value: formData, update: setFormData, finishEdit} = useEditBuffer(draft.data);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
-                try {
-                    const [managedTournament, draft] = await Promise.all([
-                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
-                        getDraftSection<TournamentInfo & Record<string, unknown>>(tournamentName, "meta"),
-                    ]);
-                    setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
-                    setIsApproved(managedTournament?.status === "approved");
-                    // Older drafts can still include retired integration settings.
-                    delete draft.data.challonge_api_key;
-                    delete draft.data.challonge_tournament_url;
-                    setFormData(draft.data);
-                } catch (e) {
-                    setErrMsg("无法加载赛事信息，请刷新重试");
-                } finally {
-                    setIsLoadingData(false);
-                }
-            }
-        };
-        fetchData();
-    }, [currentUser, tournamentName]);
+    if (managed.isLoading || draft.isLoading || currentUser?.isLoading) return <ManagementSkeleton page="meta"/>;
+
+    if (!uid || !formData || managed.error || draft.error) return <p role="alert">{t("无法加载赛事信息，请刷新重试")}</p>;
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg('');
@@ -106,7 +62,10 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
         let draftSaved = false;
         setPendingAction(action);
         try {
-            await saveDraftSection(tournamentName, "meta", formData);
+            const saved = await saveDraftSection(tournamentName, "meta", formData);
+            invalidateScheduleWorkspace(tournamentName);
+            await draft.mutate(saved.data, {revalidate: false});
+            finishEdit(formData);
             draftSaved = true;
             if (!shouldPublish) {
                 alert(t("草稿已保存，公开页面尚未更新"));
@@ -114,6 +73,8 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
             }
 
             const result = await publishTournamentDraft(tournamentName, {sections: ["meta"]});
+            void managed.mutate();
+            void draft.mutate();
             alert(result.message);
             if (result.new_abbr !== tournamentName) {
                 router.replace(`${tournamentManagementPath(result.new_abbr)}/meta`);
@@ -126,8 +87,6 @@ export default function EditTournamentMetaPage(props: { params: Promise<{ tourna
             setPendingAction(null);
         }
     }
-
-    if (isLoadingData || currentUser?.isLoading) return <ManagementSkeleton page="meta"/>;
 
     return (
         <div className="w-full max-w-5xl mx-auto px-4 py-10 flex flex-col gap-8">

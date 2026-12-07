@@ -1,3 +1,4 @@
+import type {TournamentInfo} from "@/components/homepage";
 import {siteConfig} from "@/config/site";
 import {TournamentStatus} from "@/lib/tournament_management";
 
@@ -77,6 +78,13 @@ export async function getDraftSection<T>(
         cache: "no-store",
     });
     return parseResponse<DraftSectionResponse<T>>(response);
+}
+
+export async function getTournamentMetaDraft(name: string): Promise<TournamentInfo> {
+    const {data} = await getDraftSection<TournamentInfo & Record<string, unknown>>(name, "meta");
+    delete data.challonge_api_key;
+    delete data.challonge_tournament_url;
+    return data;
 }
 
 export async function saveDraftSection<T>(

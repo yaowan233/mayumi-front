@@ -1,10 +1,11 @@
 "use client";
-import React, {createContext, useCallback, useMemo} from "react";
+import React, {createContext, useCallback, useEffect, useMemo} from "react";
 import useSWR, {SWRConfig} from "swr";
 import {usePathname} from "next/navigation";
 import type {Me} from "@/app/actions";
 import {siteConfig} from "@/config/site";
 import {fetchCurrentUser} from "@/lib/client-api";
+import {createRecommendationRequests} from "@/lib/recommendation-client";
 
 const CurrentUserContext = createContext<CurrentUserContextType | null>(null);
 const sessionCacheConfig = {provider: () => new Map()};
@@ -13,6 +14,7 @@ interface CurrentUserContextType {
     currentUser: Me | null;
     isLoading: boolean;
     error?: Error;
+    recommendationRequests?: ReturnType<typeof createRecommendationRequests>;
     setCurrentUser: React.Dispatch<React.SetStateAction<Me | null>>;
 }
 
@@ -32,9 +34,12 @@ function AccountUserProvider({children}: {children: React.ReactNode}) {
     const setCurrentUser = useCallback<CurrentUserContextType["setCurrentUser"]>(update => {
         void mutate(previous => typeof update === "function" ? update(previous ?? null) : update, {revalidate: false});
     }, [mutate]);
-    const value = useMemo(() => ({currentUser: data ?? null, isLoading, error, setCurrentUser}), [data, isLoading, error, setCurrentUser]);
     // Reset cached data and page state when switching identities, including logout.
     const uid = data?.uid ?? "anonymous";
+    const recommendationRequests = useMemo(() => uid === "anonymous" ? undefined : createRecommendationRequests(), [uid]);
+    useEffect(() => () => recommendationRequests?.cancel(), [recommendationRequests]);
+    const value = useMemo(() => ({currentUser: data ?? null, isLoading, error, setCurrentUser, recommendationRequests}),
+        [data, isLoading, error, setCurrentUser, recommendationRequests]);
     return <CurrentUserContext.Provider value={value}>
         <SWRConfig key={uid} value={sessionCacheConfig}>{children}</SWRConfig>
     </CurrentUserContext.Provider>;

@@ -3,15 +3,16 @@ import {tournamentNameFromParam, tournamentManagementPath} from "@/lib/tournamen
 import {useTranslations} from "@/components/language";
 import {MappoolEditorSkeleton} from "@/components/page_skeleton";
 
-import React, {useContext, useEffect, useState} from "react";
+import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
+import React, {useContext, useState} from "react";
 import NextImage from "next/image";
 import {Button, Card, Input, Label, Tabs, TextArea, TextField} from "@heroui/react";
 import CurrentUserContext from "@/app/user_context";
 import {TournamentRoundInfo} from "@/app/(home)/tournament-management/[tournament]/round/page";
 import {siteConfig} from "@/config/site";
-import {TournamentInfo} from "@/components/homepage";
-import {canPublishManagedTournament, resolveManagedTournament} from "@/lib/tournament_management";
-import {getDraftSection, getMappoolDraftPreview, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
+import {useManagedTournaments} from "@/lib/use_managed_tournaments";
+import {canPublishManagedTournament} from "@/lib/tournament_management";
+import {getTournamentMetaDraft, getDraftSection, getMappoolDraftPreview, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
 import {MappoolsComponents, Stage} from "@/components/mappools";
 import {useRouter} from "next/navigation";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
@@ -47,48 +48,27 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
-    const [isLoading, setIsLoading] = useState(true);
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
     const [isSyncing, setIsSyncing] = useState(false);
     const [isPreviewing, setIsPreviewing] = useState(false);
     const [errMsg, setErrMsg] = useState("");
-    const [canPublish, setCanPublish] = useState(false);
-    const [isApproved, setIsApproved] = useState(false);
+    const uid = currentUser?.currentUser?.uid;
+    const managed = useManagedTournaments(uid);
+    const tournament = managed.data?.find(item => item.abbreviation === tournamentName);
+    const canPublish = canPublishManagedTournament(tournament, uid);
+    const isApproved = tournament?.status === "approved";
 
-    const [roundInfo, setRoundInfo] = useState<TournamentRoundInfo[]>([]);
-    const [tournamentMaps, setTournamentMaps] = useState<TournamentMap[]>([]);
-    const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(null);
-    const [selectedRound, setSelectedRound] = useState<string | undefined>();
+    const rounds = useManagementResource(["rounds", tournamentName], async () =>
+        (await getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds")).data);
+    const maps = useManagementResource(["mappool", tournamentName], async () =>
+        (await getDraftSection<TournamentMap[]>(tournamentName, "mappool")).data);
+    const meta = useManagementResource(["meta", tournamentName], () => getTournamentMetaDraft(tournamentName));
+    const roundInfo = rounds.data ?? [];
+    const tournamentInfo = meta.data;
+    const {value: tournamentMaps, update: setTournamentMaps, finishEdit} = useEditBuffer(maps.data ?? []);
+    const [chosenRound, setSelectedRound] = useState<string>();
+    const selectedRound = roundInfo.find(round => round.stage_name === chosenRound)?.stage_name ?? roundInfo.at(-1)?.stage_name;
     const [previewStages, setPreviewStages] = useState<Stage[] | null>(null);
-
-    useEffect(() => {
-        const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
-                try {
-                    const [managedTournament, roundDraft, mappoolDraft, metaDraft] = await Promise.all([
-                        resolveManagedTournament(currentUser.currentUser.uid, tournamentName),
-                        getDraftSection<TournamentRoundInfo[]>(tournamentName, "rounds"),
-                        getDraftSection<TournamentMap[]>(tournamentName, "mappool"),
-                        getDraftSection<TournamentInfo>(tournamentName, "meta"),
-                    ]);
-                    setCanPublish(canPublishManagedTournament(managedTournament, currentUser.currentUser.uid));
-                    setIsApproved(managedTournament?.status === "approved");
-                    const rounds = roundDraft.data;
-                    setRoundInfo(rounds);
-                    setTournamentMaps(mappoolDraft.data);
-                    setTournamentInfo(metaDraft.data);
-
-                    if (rounds.length > 0) setSelectedRound(rounds[rounds.length - 1].stage_name);
-                } catch {
-                    setErrMsg("加载失败，请刷新重试");
-                } finally {
-                    setIsLoading(false);
-                }
-            }
-        };
-        fetchData();
-    }, [currentUser, tournamentName]);
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg("");
@@ -106,7 +86,9 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
         let draftSaved = false;
         setPendingAction(action);
         try {
-            await saveDraftSection(tournamentName, "mappool", tournamentMaps);
+            const saved = await saveDraftSection(tournamentName, "mappool", tournamentMaps);
+            await maps.mutate(saved.data, {revalidate: false});
+            finishEdit(tournamentMaps);
             draftSaved = true;
             setPreviewStages(null);
             if (!shouldPublish) {
@@ -115,6 +97,8 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
             }
 
             const result = await publishTournamentDraft(tournamentName, {sections: ["mappool"]});
+            void managed.mutate();
+            void maps.mutate();
             alert(result.message);
         } catch (e) {
             const message = e instanceof Error ? e.message : "网络错误";
@@ -192,7 +176,8 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
         ]);
     };
 
-    if (isLoading || currentUser?.isLoading) return <MappoolEditorSkeleton/>;
+    if (rounds.isLoading || maps.isLoading || meta.isLoading || managed.isLoading || currentUser?.isLoading) return <MappoolEditorSkeleton/>;
+    if (!uid || managed.error || rounds.error || maps.error || meta.error) return <p role="alert">{t("加载失败，请刷新重试")}</p>;
 
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 pb-32 py-8">

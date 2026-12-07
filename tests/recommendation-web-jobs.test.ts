@@ -1,7 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRecommendationJobs } from "../lib/recommendation-web-jobs.ts";
-import { fetchWebRecommendations, readRecommendationJson } from "../lib/recommendation-client.ts";
+import { createRecommendationRequests, fetchWebRecommendations, readRecommendationJson } from "../lib/recommendation-client.ts";
+
+test("returning to a recommendation resumes the same request, while an explicit retry starts a new one", async () => {
+    const signals: AbortSignal[] = [];
+    const params = new URLSearchParams({mode: "mania"});
+    const requests = createRecommendationRequests((query, signal) => {
+        signals.push(signal);
+        return fetchWebRecommendations(query, signal, async () => Response.json({items: []}));
+    });
+    const pending = requests.request(params, false);
+    assert.equal(requests.request(params, true), pending);
+    await pending;
+    assert.equal(requests.request(params, true), pending);
+    const next = requests.request(params, false);
+    assert.notEqual(next, pending);
+    assert.equal(signals[0].aborted, true);
+    requests.cancel();
+    assert.equal(signals[1].aborted, true);
+    await next;
+});
 
 test("empty gateway response gives a readable error rather than a JSON parser exception", async () => {
     await assert.rejects(readRecommendationJson(new Response(null, { status: 504 })), /连接中断.*504/);

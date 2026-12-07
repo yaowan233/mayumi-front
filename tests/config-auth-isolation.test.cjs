@@ -21,6 +21,7 @@ function harness(pathname, session) {
             return {...session, mutate: () => {}};
         }, SWRConfig: ({children}) => children},
         '@/config/site': {siteConfig: {backend_url: 'https://backend.example'}},
+        '@/lib/recommendation-client': require('../lib/recommendation-client.ts'),
         '@/lib/client-api': {fetchCurrentUser: () => {throw new Error('Unexpected network request');}},
     };
     new Function('require', 'exports', compiled)(name => {

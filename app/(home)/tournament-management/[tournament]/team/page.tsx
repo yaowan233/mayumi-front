@@ -3,7 +3,8 @@ import {tournamentNameFromParam} from "@/lib/tournament_routes";
 import {useTranslations} from "@/components/language";
 import {ManagementSkeleton} from "@/components/page_skeleton";
 
-import React, {useContext, useEffect, useState} from "react";
+import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
+import React, {useContext, useState} from "react";
 import CurrentUserContext from "@/app/user_context";
 import {TournamentPlayers} from "@/app/tournaments/[tournament]/participants/page";
 import {siteConfig} from "@/config/site";
@@ -65,27 +66,12 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
     const currentUser = useContext(CurrentUserContext);
     const router = useRouter();
 
-    const [tournamentPlayers, setTournamentPlayers] = useState<TournamentPlayers>({players: []});
-    const [isLoading, setIsLoading] = useState(true);
+    const roster = useManagementResource(["players", tournamentName], () => getPlayers(tournamentName));
+    const {value: tournamentPlayers, update: setTournamentPlayers, finishEdit} = useEditBuffer<TournamentPlayers>(roster.data ?? {players: []});
     const [isSaving, setIsSaving] = useState(false);
 
     const players = tournamentPlayers.players.filter(player => player.player == true);
     const teams = tournamentPlayers.groups || [];
-
-    useEffect(() => {
-        const fetchData = async () => {
-            if (currentUser?.isLoading) return;
-            if (currentUser?.currentUser?.uid) {
-                try {
-                    const data = await getPlayers(tournamentName);
-                    setTournamentPlayers(data);
-                } finally {
-                    setIsLoading(false);
-                }
-            }
-        };
-        fetchData();
-    }, [currentUser, tournamentName]);
 
     const handleSave = async () => {
         // --- 新增：校验逻辑 ---
@@ -124,6 +110,8 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
             if (res.status != 200) {
                 alert(await res.text());
             } else {
+                await roster.mutate(current => current && {...current, groups: teams}, {revalidate: true});
+                finishEdit(tournamentPlayers);
                 alert(t("更新成功"));
             }
         } finally {
@@ -136,7 +124,8 @@ export default function EditTeamPage(props: { params: Promise<{ tournament: stri
         setTournamentPlayers(prev => ({...prev, groups: newTeams}));
     };
 
-    if (isLoading || currentUser?.isLoading) return <ManagementSkeleton page="team"/>;
+    if (roster.isLoading || currentUser?.isLoading) return <ManagementSkeleton page="team"/>;
+    if (!roster.data || roster.error) return <p role="alert">{t("加载失败，请刷新重试")}</p>;
 
     return (
         <div className="w-full max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8 pb-32">
@@ -470,5 +459,6 @@ const MemberChip = ({player, uid, isCaptain, onToggle, onDelete}: any) => {
 async function getPlayers(tournament_name: string, revalidate_time: number = 0): Promise<TournamentPlayers> {
     const res = await fetch(siteConfig.backend_url + '/api/players?tournament_name=' + encodeURIComponent(tournament_name),
         {next: {revalidate: revalidate_time}})
+    if (!res.ok) throw new Error("加载数据失败");
     return await res.json()
 }
