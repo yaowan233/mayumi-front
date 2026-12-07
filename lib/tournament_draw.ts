@@ -4,6 +4,19 @@ export interface DrawEntrant {id: string; name: string; avatar_url: string}
 export type DrawSource = {kind: "seed"; seed: number} | {kind: "bye"} | {kind: "pending"; label: string} | {kind: "winner" | "loser"; match_id: string};
 export interface DrawRound {id: string; name: string; stage_name?: string; bracket: "winner" | "loser" | "final"; best_of: number | null}
 
+export type ScheduleRound = {stage_name: string; is_lobby?: boolean};
+
+export function drawStageChoices(configured: ScheduleRound[], draw: DrawRound[]) {
+    const lobbies = new Set(configured.filter(r => r.is_lobby).map(r => r.stage_name));
+    const existing = configured.filter(r => !r.is_lobby).map(r => r.stage_name);
+    return [...new Set([...existing, ...draw.map(r => r.stage_name ?? r.name)])].filter(name => !lobbies.has(name));
+}
+
+export function newScheduleStages(configured: ScheduleRound[], matches: {stage_name: string; removed?: boolean}[]) {
+    const existing = new Set(configured.map(r => r.stage_name));
+    return [...new Set(matches.filter(m => !m.removed && !existing.has(m.stage_name)).map(m => m.stage_name))];
+}
+
 export function drawRoundGroups(rounds: DrawRound[]): DrawRound[][] {
     const groups = new Map<string, DrawRound[]>();
     for (const round of rounds) {

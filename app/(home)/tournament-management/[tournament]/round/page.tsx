@@ -10,6 +10,8 @@ import {TournamentInfo} from "@/components/homepage";
 import {canPublishManagedTournament, resolveManagedTournament} from "@/lib/tournament_management";
 import {getDraftSection, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
+import {FieldHelp} from "@/components/field_help";
+import {ScheduleManagementNav} from "@/components/schedule_management_nav";
 import {ManagementBackLink} from "@/components/management_back_link";
 const PlusIcon = () => (
     <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -45,6 +47,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
     const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
+    const [dirty, setDirty] = useState(false);
     const [errMsg, setErrMsg] = useState('');
     const [canPublish, setCanPublish] = useState(false);
     const [isApproved, setIsApproved] = useState(false);
@@ -53,7 +56,6 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         tournament_name: tournamentName,
         stage_name: '',
         start_time: undefined,
-        end_time: undefined,
         is_lobby: false
     }), [tournamentName]);
 
@@ -74,7 +76,6 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                         tournament_name: tournamentName,
                         stage_name: '',
                         start_time: undefined,
-                        end_time: undefined,
                         is_lobby: false
                     }]);
                     setTournamentInfo(metaDraft.data);
@@ -90,8 +91,19 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg('');
-        if (!formData.every(round => round.stage_name && round.start_time)) {
-            setErrMsg('请填写所有轮次的名称和开始时间');
+        if (formData.some(round => !round.stage_name.trim())) {
+            setErrMsg('请输入轮次名称');
+            return;
+        }
+        if (formData.some(({is_lobby, best_of}) => !is_lobby && best_of != null &&
+            (!Number.isInteger(best_of) || best_of < 3 || best_of > 23 || best_of % 2 === 0))) {
+            setErrMsg("BO 必须为 3–23 之间的奇数");
+            return;
+        }
+        const missingDate = formData.findIndex(round => !round.start_time);
+        if (missingDate !== -1) {
+            setErrMsg('请补全轮次的开始日期');
+            document.getElementById(`round-start-${missingDate}`)?.focus();
             return;
         }
 
@@ -101,6 +113,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         try {
             await saveDraftSection(tournamentName, "rounds", formData);
             draftSaved = true;
+            setDirty(false);
             if (!shouldPublish) {
                 alert(t("轮次草稿已保存，公开页面尚未更新"));
                 return;
@@ -120,12 +133,14 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
         const newFormData = [...formData];
         newFormData[index] = newData;
         setFormData(newFormData);
+        setDirty(true);
     };
 
     const removeRound = (index: number) => {
         const newFormData = [...formData];
         newFormData.splice(index, 1);
         setFormData(newFormData);
+        setDirty(true);
     };
 
     if (isLoading || currentUser?.isLoading) return <ManagementSkeleton page="round"/>;
@@ -148,6 +163,8 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                 <p className="text-default-500">{t("配置比赛的各个阶段（如：资格赛、小组赛、淘汰赛），可保存为草稿或直接发布。")}</p>
             </div>
 
+            <ScheduleManagementNav tournament={tournamentName} current="round" canEditRounds={canPublish} dirty={dirty} busy={pendingAction !== null}/>
+
             {/* Form List */}
             <div className="flex flex-col gap-6">
                 {formData.map((round, index) => (
@@ -165,7 +182,7 @@ export default function EditRoundPage(props: { params: Promise<{ tournament: str
                 <Button
                     fullWidth
                     variant="outline"
-                    onPress={() => setFormData((prev) => [...prev, createInitialFormData()])}
+                    onPress={() => {setFormData((prev) => [...prev, createInitialFormData()]); setDirty(true);}}
                     className="h-16 border-dashed text-default-500 hover:text-primary"
                 >
                     <PlusIcon/>
@@ -232,7 +249,7 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
 
             <Card.Content className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-4">
+                    <div className={roundData.is_lobby ? "lg:col-span-6" : "lg:col-span-4"}>
                         <TextField isRequired isInvalid={!roundData.stage_name} validationBehavior="aria">
                             <Label>{t("轮次名称")}</Label>
                             <Input
@@ -246,35 +263,44 @@ const RoundCard = ({index, roundData, isGroup, onChange, onDelete}: RoundCardPro
                         </TextField>
                     </div>
 
-                    <div className="lg:col-span-3">
-                        <TextField isRequired isInvalid={!roundData.start_time} validationBehavior="aria">
-                            <Label>{t("开始日期")}</Label>
+                    {!roundData.is_lobby && <div className="lg:col-span-2">
+                        <TextField>
+                            <div className="flex items-center gap-1">
+                                <Label>{t("BO（可留空）")}</Label>
+                                <FieldHelp label={t("BO 说明")}>{t("填写 3 到 23 之间的奇数。例如 BO7 表示七局四胜，同一轮次的对阵共用这个设置。")}</FieldHelp>
+                            </div>
+                            <Input type="number" min={3} max={23} step={2} variant="secondary"
+                                placeholder={t("待定")} value={roundData.best_of ?? ""}
+                                onChange={event => onChange({...roundData, best_of: event.target.value ? Number(event.target.value) : null})}/>
+                        </TextField>
+                    </div>}
+
+                    <div className="lg:col-span-4">
+                        <TextField id={`round-start-${index}`} isRequired isInvalid={!roundData.start_time} validationBehavior="aria">
+                            <div className="flex items-center gap-1">
+                                <Label>{t("开始日期")}</Label>
+                                <FieldHelp label={t("轮次开始日期说明")}>{t("填写这一轮从哪天开始。每场比赛的具体日期和时间在「比赛安排」里设置。")}</FieldHelp>
+                            </div>
                             <Input
                                 fullWidth
                                 type="date"
                                 variant="secondary"
                                 value={roundData.start_time || ''}
-                                onChange={e => onChange({...roundData, start_time: e.target.value})}
+                                onChange={e => onChange({...roundData, start_time: e.target.value || undefined})}
                             />
                             <FieldError>{t("请输入开始日期")}</FieldError>
-                        </TextField>
-                    </div>
-                    <div className="lg:col-span-3">
-                        <TextField>
-                            <Label>{t("结束日期")}</Label>
-                            <Input
-                                fullWidth
-                                type="date"
-                                variant="secondary"
-                                value={roundData.end_time || ''}
-                                onChange={e => onChange({...roundData, end_time: e.target.value})}
-                            />
                         </TextField>
                     </div>
 
                     <div className="lg:col-span-2 flex h-full items-end">
                         <div className="flex flex-col gap-2">
-                            <span className="text-small text-default-500">{t("类型设置")}</span>
+                            <div className="flex items-center gap-1 text-small text-default-500">
+                                <span>{t("类型设置")}</span>
+                                <FieldHelp label={t("轮次类型说明")}>
+                                    <p>{t("开启「资格赛」后，按房间（Lobby）安排赛程；关闭时，按双方对阵安排比赛。")}</p>
+                                    {isGroup && <p className="mt-1">{t("团队赛开启「单人资格赛」后，本轮按选手个人排赛和统计成绩。")}</p>}
+                                </FieldHelp>
+                            </div>
                             <Switch
                                 aria-label={t("资格赛")}
                                 className="py-2"
@@ -321,7 +347,7 @@ export interface TournamentRoundInfo {
     tournament_name: string;
     stage_name: string;
     start_time?: string;
-    end_time?: string;
     is_lobby: boolean;
+    best_of?: number | null;
     is_solo_qualifier?: boolean;
 }

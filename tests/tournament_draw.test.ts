@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {drawRoundGroups, drawSlotLabel, layoutDraw, visibleDraw, type DrawMatch, type TournamentDraw} from "../lib/tournament_draw.ts";
+import {drawRoundGroups, drawSlotLabel, drawStageChoices, newScheduleStages, layoutDraw, visibleDraw, type DrawMatch, type TournamentDraw} from "../lib/tournament_draw.ts";
+
+test("SUC2026 can assign bracket rounds to configured non-lobby stages and preview additions", () => {
+    const configured = ["Qualifiers", "Semifinals", "Finals", "Grandfinal"].map(stage_name => ({stage_name, is_lobby: stage_name === "Qualifiers"}));
+    const generated = ["第 1 轮", "第 2 轮", "第 3 轮"];
+    const rounds = generated.map((name, i) => ({id: `W${i + 1}`, name, best_of: null, bracket: "winner" as const}));
+    const stages = ["Semifinals", "Finals", "Grandfinal"];
+    assert.deepEqual(drawStageChoices(configured, rounds), [...stages, ...generated]);
+    assert.deepEqual(newScheduleStages(configured, [...generated, ...generated].map(stage_name => ({stage_name}))), generated);
+    assert.deepEqual(newScheduleStages(configured, [...stages.map(stage_name => ({stage_name})), {stage_name: "Old", removed: true}]), []);
+});
 
 const state: TournamentDraw = {
     format: "single", reset_final: false, champion: null,

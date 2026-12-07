@@ -42,6 +42,8 @@ import {
 } from "@/lib/datetime";
 import {getDraftSection, publishTournamentDraft, saveDraftSection} from "@/lib/tournament_drafts";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
+import {FieldHelp} from "@/components/field_help";
+import {ScheduleManagementNav} from "@/components/schedule_management_nav";
 import {ManagementBackLink} from "@/components/management_back_link";
 import {getPairingTime, setPairingTime, type SchedulePairing} from "@/lib/schedule_options";
 import {getMatchUrlError, normalizeMatchUrls} from "@/lib/match-links";
@@ -249,8 +251,15 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                         : t("当前为个人赛模式")
                     } {t("- 安排对阵表、时间及相关人员配置，可保存为草稿或直接发布。")}
                 </p>
+
             </div>
 
+            <ScheduleManagementNav tournament={tournamentName} current="scheduler" canEditRounds={canPublish}
+                dirty={scheduleInfo !== lastSavedSchedulesRef.current} busy={pendingAction !== null}/>
+            {!roundInfo.length && !errMsg && <p className="rounded-xl border border-default-200 p-4 text-sm text-default-600">
+                {canPublish ? t("还没有轮次。可以在「轮次设置」添加资格赛或自定义轮次，也可以在「淘汰赛对阵」一次生成轮次和比赛。")
+                    : t("还没有轮次。可以从「淘汰赛对阵」生成比赛，或请主办添加自定义轮次。")}
+            </p>}
             {/* Content ... */}
             <div className="flex flex-col gap-6">
                 <Tabs selectedKey={selectedRound ?? undefined} onSelectionChange={(key) => setSelectedRound(key as string)}>
@@ -293,7 +302,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                                     <Button variant="secondary" size="sm" className="h-10 border-2 border-dashed" onPress={addSchedule}>
                                         <span className="flex items-center gap-2 text-sm">
                                             <PlusIcon/>
-                                            <span>{t("添加新赛程")}</span>
+                                            <span>{item.is_lobby ? t("添加 Lobby") : t("手动添加比赛")}</span>
                                         </span>
                                     </Button>
                                 </div>
@@ -313,7 +322,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
             )}
 
             {/* Footer ... */}
-            <Card
+            {(roundInfo.length > 0 || errMsg) && <Card
                 variant="secondary"
                 className="border border-default-200 bg-background/90 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/90">
                 <Card.Content className="flex flex-row items-center justify-between px-6 py-4">
@@ -327,7 +336,7 @@ export default function SchedulerPage(props: { params: Promise<{ tournament: str
                         onPublish={() => handleSave("publish")}
                     />
                 </Card.Content>
-            </Card>
+            </Card>}
         </div>
     );
 }
@@ -417,7 +426,7 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                     <Switch
                                         size="sm"
                                         className="py-2"
-                                        aria-label={t("胜者组 Match")}
+                                        aria-label={t("胜者组比赛")}
                                         isSelected={Boolean(schedule.is_winner_bracket)}
                                         onChange={(isSelected) => {
                                             onChange({
@@ -430,14 +439,18 @@ const ScheduleCard = ({index, schedule, staffMembers, participants, onChange, on
                                             <Switch.Control>
                                                 <Switch.Thumb/>
                                             </Switch.Control>
-                                            <span className="text-sm">{t("胜者组 Match")}</span>
+                                            <span className="text-sm">{t("胜者组比赛")}</span>
                                         </Switch.Content>
                                     </Switch>
+                                    <FieldHelp label={t("胜败组说明")}>{t("双败比赛按对阵图选择所属组：开启为胜者组，关闭为败者组。单败比赛保持开启。")}</FieldHelp>
                                 </div>
                             )}
                             <div className="flex gap-2 lg:col-span-2">
                                 <TextField isRequired className="w-full">
-                                    <Label>{t("比赛时间")}</Label>
+                                    <div className="flex items-center gap-1">
+                                        <Label>{t("比赛时间")}</Label>
+                                        <FieldHelp label={t("比赛时区说明")}>{t("按当前设备的当地时间填写。观众会看到换算为自己当地时区的开赛时间。")}</FieldHelp>
+                                    </div>
                                     <Input
                                         type="datetime-local"
                                         variant="secondary"

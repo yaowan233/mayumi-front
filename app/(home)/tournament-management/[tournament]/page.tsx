@@ -39,16 +39,6 @@ const MetaIcon = () => (
             d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
         <circle cx="12" cy="12" r="3"/>
     </svg>);
-const RoundIcon = () => (
-    <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-         strokeLinecap="round" strokeLinejoin="round">
-        <line x1="8" y1="6" x2="21" y2="6"/>
-        <line x1="8" y1="12" x2="21" y2="12"/>
-        <line x1="8" y1="18" x2="21" y2="18"/>
-        <line x1="3" y1="6" x2="3.01" y2="6"/>
-        <line x1="3" y1="12" x2="3.01" y2="12"/>
-        <line x1="3" y1="18" x2="3.01" y2="18"/>
-    </svg>);
 const MemberIcon = () => (
     <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
          strokeLinecap="round" strokeLinejoin="round">
@@ -176,23 +166,18 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
     };
 
     // 定义菜单配置
-    const menuItems = [
+    const menuItems: MenuItem[] = [
         {
             title: "赛事信息",
+            guide: "核对报名时间、参赛条件和详细规则。审核驳回后，也在这里修改资料。",
             desc: "修改比赛基本设置、规则与简介",
             href: `${link_prefix}/meta`,
             icon: <MetaIcon/>,
             allowed: hasAdminAccess || myRoles.includes('主办')
         },
         {
-            title: "轮次管理",
-            desc: "配置每个阶段的图池、时间与规则",
-            href: `${link_prefix}/round`,
-            icon: <RoundIcon/>,
-            allowed: hasAdminAccess || myRoles.includes('主办')
-        },
-        {
             title: "成员管理",
+            guide: "处理工作人员申请，给选图、裁判和赛程负责人分配角色。",
             desc: "管理 Staff 权限与名单",
             href: `${link_prefix}/member`,
             icon: <MemberIcon/>,
@@ -200,6 +185,7 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
         },
         {
             title: "图池管理",
+            guide: "选择轮次，添加该轮使用的谱面并保存草稿。",
             desc: "添加、修改比赛用图",
             href: `${link_prefix}/mappool`,
             icon: <MapIcon/>,
@@ -207,17 +193,11 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
         },
         {
             title: "赛程管理",
-            desc: "安排比赛对阵与时间表",
+            guide: "在同一份赛程中设置轮次、生成淘汰赛对阵或手动添加比赛，再安排时间和人员。",
+            desc: "管理轮次、淘汰赛对阵和比赛时间",
             href: `${link_prefix}/scheduler`,
             icon: <ScheduleIcon/>,
             allowed: hasAdminAccess || myRoles.includes('主办') || myRoles.includes('时间安排')
-        },
-        {
-            title: "对阵管理",
-            desc: "生成单败或双败对阵，录入比分并自动晋级",
-            href: `${link_prefix}/draw`,
-            icon: <ScheduleIcon/>,
-            allowed: hasAdminAccess || myRoles.includes('主办') || myRoles.includes('时间安排'),
         },
         {
             title: "数据统计",
@@ -228,6 +208,7 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
         },
         {
             title: "比赛端配置",
+            guide: "需要使用比赛端时，在这里设置队伍简称、各轮 BO 和 Ban，并导出配置。",
             desc: "设置参赛简称、各轮 BO 和 Ban，导出比赛端文件",
             href: `${link_prefix}/bracket`,
             icon: <MetaIcon/>,
@@ -243,6 +224,8 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
             disabledReason: "仅团队赛可用"
         },
     ];
+
+    const guideItems = menuItems.filter(item => item.allowed && !item.disabled && item.guide);
 
     if (isLoading || currentUser?.isLoading) {
         return <DashboardSkeleton/>;
@@ -265,8 +248,28 @@ export default function ManagementHomePage(props: { params: Promise<{ tournament
                 </div>
             </div>
 
+            {guideItems.length > 0 && (
+                <details open={canPublish && ["draft", "pending", "rejected"].includes(draftStatus?.tournament_status ?? "")}
+                    className="rounded-2xl border border-default-200 bg-surface dark:border-white/10">
+                    <summary className="cursor-pointer rounded-2xl px-5 py-4 font-bold focus-visible:outline-primary">{t("办赛入门指南")}</summary>
+                    <div className="px-5 pb-5">
+                        {draftStatus?.tournament_status === "pending" && <p className="mb-4 text-sm text-default-600">{t("比赛已提交审核。等待期间可以先配置轮次、准备图池和赛程。")}</p>}
+                        <ol className="grid list-decimal gap-x-10 gap-y-4 pl-5 text-sm marker:font-bold marker:text-default-500 md:grid-cols-2">
+                            {guideItems.map(item => <li key={item.href} className="pl-1">
+                                <Link className="font-bold text-primary hover:underline" href={item.href}>{t(item.title)}</Link>
+                                <p className="mt-1 leading-5 text-default-600">{t(item.guide!)}</p>
+                            </li>)}
+                            {canPublish && draftStatus && <li className="pl-1">
+                                <a href="#draft-actions" className="font-bold text-primary hover:underline">{t("审核与发布")}</a>
+                                <p className="mt-1 leading-5 text-default-600">{t("回到控制台核对草稿。比赛首次公开需经管理员审核；已通过审核的比赛可按轮次发布更新。")}</p>
+                            </li>}
+                        </ol>
+                    </div>
+                </details>
+            )}
+
             {draftStatus && (
-                <Card variant="secondary" className="border border-primary/20 bg-primary/[0.04]">
+                <Card id="draft-actions" variant="secondary" className="scroll-mt-24 border border-primary/20 bg-primary/[0.04]">
                     <Card.Content className="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
                         <div className="flex flex-col gap-1">
                             <h2 className="font-bold text-foreground">
@@ -425,6 +428,7 @@ async function getPlayers(tournament_name: string, revalidate_time: number = 0):
 }
 
 interface MenuItem {
+    guide?: string;
     title: string;
     desc: string;
     href: string;

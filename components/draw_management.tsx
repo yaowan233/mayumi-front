@@ -2,6 +2,8 @@
 import {tournamentPath, tournamentManagementPath} from "@/lib/tournament_routes";
 import {useLocale, useTranslations} from "@/components/language";
 
+import {FieldHelp} from "@/components/field_help";
+import {ScheduleManagementNav} from "@/components/schedule_management_nav";
 import {DrawManagementSkeleton} from "@/components/page_skeleton";
 import {useContext, useState} from "react";
 import useSWR from "swr";
@@ -11,13 +13,14 @@ import {Button, Input, Label, Modal, TextField} from "@heroui/react";
 import CurrentUserContext from "@/app/user_context";
 import {siteConfig} from "@/config/site";
 import {formatLocalDateTime, localDateTimeInputToUtc, utcDateTimeToLocalInput} from "@/lib/datetime";
-import {DRAW_STATUS, DrawRequestError, drawRoundGroups, drawSlotLabel, requestDraw, visibleDraw, type DrawManagementResponse, type DrawResponse, type DrawMatch, type DrawRound, type TournamentDraw} from "@/lib/tournament_draw";
+import {DRAW_STATUS, DrawRequestError, drawStageChoices, newScheduleStages, type ScheduleRound, drawSlotLabel, requestDraw, visibleDraw, type DrawManagementResponse, type DrawResponse, type DrawMatch, type DrawRound, type TournamentDraw} from "@/lib/tournament_draw";
 import {TournamentDrawBoard} from "@/components/tournament_draw";
+import {getDraftSection} from "@/lib/tournament_drafts";
 import {isScheduleVisible} from "@/lib/schedule_possibilities";
 
-const validBo = (value: string) => !value.trim() || (Number.isInteger(Number(value)) && Number(value) >= 3 && Number(value) <= 23 && Number(value) % 2 === 1);
 
 type SchedulePreview = {
+    supports_stage_assignments?: boolean;
     revision: number;
     matches: {id: string; stage_name: string; team1: string; team2: string; datetime: string | null; exists: boolean; moved?: boolean; removed?: boolean; conditional?: boolean; is_future_pending?: boolean; possible_pairings?: {team1: string; team2: string; match_time?: string | null}[]}[];
 };
@@ -45,21 +48,27 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
     const [order, setOrder] = useState(data.entrants.map(p => p.id));
     const [excluded, setExcluded] = useState<string[]>(data.saved_schedule?.entrant_ids?.length ? data.entrants.filter(p => !data.saved_schedule!.entrant_ids!.includes(p.id)).map(p => p.id) : []);
     const [format, setFormat] = useState<"single" | "double">("double");
-    const [bestOf, setBestOf] = useState("");
     const [mode, setMode] = useState<"seed" | "ongoing" | "completed">((data.saved_schedule?.match_count ?? 0) > 0 ? "ongoing" : "seed");
     const [pending, setPending] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const [selectedId, setSelectedId] = useState<string>();
     const [confirmation, setConfirmation] = useState<{path: string; body: Record<string, unknown>; message: string} | null>(null);
-    const [schedulePreview, setSchedulePreview] = useState<SchedulePreview | null>(null);
+    const [schedulePreview, setSchedulePreview] = useState<(SchedulePreview & {newStages: string[]; hasConfiguredStages: boolean; assignments: Record<string, string>}) | null>(null);
+    const [stageEdits, setStageEdits] = useState<Record<string, string>>({});
+    const hasStageEdits = Object.values(stageEdits).some(Boolean);
+    const [allowNewStages, setAllowNewStages] = useState(false);
+    const {data: configured, mutate: updateConfigured} = useSWR(
+        [url, "rounds"], () => getDraftSection<ScheduleRound[]>(tournamentName, "rounds"),
+    );
+    const needsStageConfirmation = Boolean(schedulePreview?.hasConfiguredStages && schedulePreview.newStages.length);
     const available = data.entrants.map(p => p.id);
     const ordered = [...order.filter(id => available.includes(id)), ...available.filter(id => !order.includes(id))];
     const selected = ordered.filter(id => !excluded.includes(id));
     const match = data.state?.matches.find(m => m.id === selectedId);
     const hasSavedSchedule = (data.saved_schedule?.match_count ?? 0) > 0;
     const visibleRounds = data.state ? visibleDraw(data.state).rounds : [];
-    const stages = data.state ? [...new Set(data.state.rounds.map(round => round.stage_name ?? round.name))] : [];
+    const stages = data.state ? drawStageChoices(configured?.data ?? [], data.state.rounds) : [];
 
     const execute = async (path: string, body: Record<string, unknown>, method = "POST") => {
         setPending(true); setError(""); setMessage(""); setConfirmation(null);
@@ -75,10 +84,19 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
         } finally {setPending(false);}
     };
 
-    const previewSchedule = async (revision: number) => {
+    const previewSchedule = async (revision: number, assignments: Record<string, string> = {}) => {
         setPending(true); setError("");
         try {
-            setSchedulePreview(await requestDraw<SchedulePreview>(`${url}/schedule-preview`, {revision}));
+            const [preview, rounds] = await Promise.all([
+                requestDraw<SchedulePreview>(`${url}/schedule-preview`, {revision, stage_assignments: assignments}),
+                getDraftSection<ScheduleRound[]>(tournamentName, "rounds"),
+            ]);
+            if (Object.keys(assignments).length && !preview.supports_stage_assignments) throw new Error("请重新打开赛程预览");
+            setStageEdits({});
+            await updateConfigured(rounds, {revalidate: false});
+            setAllowNewStages(false);
+            setSchedulePreview({...preview, assignments, newStages: newScheduleStages(rounds.data, preview.matches),
+                hasConfiguredStages: rounds.data.some(round => !round.is_lobby)});
         } catch (e) {
             setError(e instanceof Error ? e.message : "预览生成失败，请重试");
         } finally {setPending(false);}
@@ -88,16 +106,23 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
         if (data.state && !window.confirm(t("重新生成会替换当前对阵草稿中的修改。原赛程不受影响，已发布对阵图在再次发布前不会改变。确认生成？"))) return;
         setSelectedId(undefined);
         const response = await execute(mode === "seed" ? "generate" : "from-schedule", mode === "completed"
-            ? {mode} : {mode, entrants: selected, format, reset_final: true, best_of: bestOf.trim() ? Number(bestOf) : null});
+            ? {mode} : {mode, entrants: selected, format, reset_final: true});
         if (response && withSchedule) await previewSchedule(response.revision);
     };
-    const generationDisabled = pending || (mode !== "completed" && (selected.length < 2 || selected.length > 128 || !validBo(bestOf)));
+    const generationDisabled = pending || (mode !== "completed" && (selected.length < 2 || selected.length > 128));
 
     const saveSchedule = async () => {
         if (!schedulePreview || schedulePreview.revision !== data.revision) return;
+        if (hasStageEdits) {
+            const assignments = {...schedulePreview.assignments};
+            for (const [stage, target] of Object.entries(stageEdits)) if (target) assignments[stage] = target;
+            await previewSchedule(schedulePreview.revision, assignments);
+            return;
+        }
+        if (needsStageConfirmation && !allowNewStages) return;
         setPending(true); setError("");
         try {
-            const response = await requestDraw<DrawResponse>(`${url}/to-schedule`, {revision: schedulePreview.revision});
+            const response = await requestDraw<DrawResponse>(`${url}/to-schedule`, {revision: schedulePreview.revision, stage_assignments: schedulePreview.assignments});
             await onChange(response);
             setSchedulePreview(null);
             router.push(`${tournamentManagementPath(tournamentName)}/scheduler`);
@@ -112,13 +137,17 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
     };
 
     return <div className="flex flex-col gap-6">
+        <ScheduleManagementNav tournament={tournamentName} current="draw" canEditRounds={data.can_publish} busy={pending}/>
         <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-default-500">{data.state ? data.has_changes ? t("有未发布的对阵更改") : t("对阵图已发布") : hasSavedSchedule ? t("可直接使用已保存的赛事信息生成对阵图。") : t("选择参赛名单和赛制，生成对阵草稿。")}</p>
             <div className="flex flex-wrap items-center gap-2">
                 <NextLink href={`${tournamentPath(tournamentName)}/schedule?view=bracket`} className="mr-2 text-sm text-primary">{t("查看公开对阵图")}</NextLink>
                 <Button variant="secondary" isDisabled={pending} onPress={() => {setConfirmation(null); void onReload().catch(() => setError("重新加载失败，请重试"));}}>{t("重新加载")}</Button>
                 {data.state && <Button variant="secondary" isDisabled={pending} onPress={() => void previewSchedule(data.revision)}>{t("生成赛程草稿")}</Button>}
-                {data.can_publish && <Button variant="primary" isDisabled={pending || !data.state || !data.has_changes} onPress={() => void execute("publish", {})}>{t("发布对阵图")}</Button>}
+                {data.can_publish && <div className="flex items-center gap-1">
+                    <Button variant="primary" isDisabled={pending || !data.state || !data.has_changes} onPress={() => void execute("publish", {})}>{t("发布对阵图")}</Button>
+                    <FieldHelp label={t("对阵图发布说明")}>{t("发布后，观众可以查看对阵图和晋级关系。改过比赛时间或裁判后，还需在「比赛安排」发布赛程。")}</FieldHelp>
+                </div>}
             </div>
         </div>
         {message && <p role="status" className="text-sm text-default-600">{t.feedback(message)}</p>}
@@ -130,6 +159,34 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
                 <Modal.Body className="flex flex-col gap-4">
                     <p className="text-sm text-default-600">{t("前置轮次全部结束后，才显示下一轮比赛。同一轮内只显示已确定比赛和直接下一场的候选，可分别安排时间。赛果确定后只保留实际对阵，并沿用对应时间。已生成的必然轮空会在确认后从草稿中移除。")}</p>
                     <p className="rounded-xl bg-warning/10 p-3 text-sm">{t("比赛时间需要你确认：已有时间会保留，未设置时间的比赛保持“时间待定”。请到赛程管理确认时间和人员后再发布，待定对手会随赛果自动更新。")}</p>
+                    {schedulePreview && schedulePreview.newStages.length > 0 && <div className="rounded-xl border border-warning/40 p-3 text-sm">
+                        <div className="flex items-center gap-1">
+                            <p className="font-semibold">{t("将新增赛程阶段：{0}", schedulePreview.newStages.join("、"))}</p>
+                            {needsStageConfirmation && schedulePreview.supports_stage_assignments && <FieldHelp label={t("轮次归属说明")}>
+                                {t("选已有轮次会把比赛排入该轮，例如把「第 1 轮」排入「半决赛」。选「保留为新轮次」会在保存草稿时另外创建一轮。")}
+                            </FieldHelp>}
+                        </div>
+                        {needsStageConfirmation && <>
+                            {schedulePreview.supports_stage_assignments ? <div className="my-3 grid gap-2">
+                                {schedulePreview.newStages.map(stage => <label key={stage} className="flex flex-wrap items-center gap-2">
+                                    <span className="font-medium">{stage}</span>
+                                    <select aria-label={t("{0} 对应的赛事轮次", stage)} value={stageEdits[stage] || ""} disabled={pending}
+                                        onChange={event => setStageEdits({...stageEdits, [stage]: event.target.value})}
+                                        className="rounded-lg border border-default-200 bg-surface px-2 py-1.5">
+                                        <option value="">{t("保留为新轮次")}</option>
+                                        {configured?.data.filter(round => !round.is_lobby).map(round => <option key={round.stage_name} value={round.stage_name}>{round.stage_name}</option>)}
+                                    </select>
+                                </label>)}
+                            </div> : <button type="button" className="my-2 block font-semibold text-primary" onClick={() => {
+                                setSchedulePreview(null);
+                                requestAnimationFrame(() => {
+                                    const section = document.querySelector<HTMLDetailsElement>("#round-stages");
+                                    if (section) { section.open = true; section.scrollIntoView({block: "start"}); section.querySelector("summary")?.focus({preventScroll: true}); }
+                                });
+                            }}>{t("调整所属阶段")}</button>}
+                            {!hasStageEdits && <label className="flex items-center gap-2"><input type="checkbox" disabled={pending} checked={allowNewStages} onChange={e => setAllowNewStages(e.target.checked)}/>{t("另行创建以上阶段")}</label>}
+                        </>}
+                    </div>}
                     {schedulePreview && <>
                         <p className="text-sm">{t("新增")} {schedulePreview.matches.filter(m => isScheduleVisible(m) && !m.exists && !m.removed).length} {t("场 · 保留")} {schedulePreview.matches.filter(m => isScheduleVisible(m) && m.exists && !m.removed).length} {t("场 · 调整阶段")} {schedulePreview.matches.filter(m => isScheduleVisible(m) && m.moved).length} {t("场 · 清理轮空")} {schedulePreview.matches.filter(m => m.removed).length} {t("场")}</p>
                         <div className="max-h-80 overflow-auto rounded-xl border border-default-200">
@@ -141,7 +198,7 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
                         {error && <p role="alert" className="text-sm text-danger">{t.feedback(error)}</p>}
                     </>}
                 </Modal.Body>
-                <Modal.Footer><Button variant="ghost" isDisabled={pending} onPress={() => setSchedulePreview(null)}>{t("取消")}</Button><Button variant="primary" isDisabled={pending || !schedulePreview?.matches.length || schedulePreview.revision !== data.revision} isPending={pending} onPress={() => void saveSchedule()}>{t("保存草稿并进入赛程管理")}</Button></Modal.Footer>
+                <Modal.Footer><Button variant="ghost" isDisabled={pending} onPress={() => setSchedulePreview(null)}>{t("取消")}</Button><Button variant="primary" isDisabled={pending || !schedulePreview?.matches.length || schedulePreview.revision !== data.revision || (!hasStageEdits && needsStageConfirmation && !allowNewStages)} isPending={pending} onPress={() => void saveSchedule()}>{hasStageEdits ? t("按所选轮次预览") : t("保存草稿并进入赛程管理")}</Button></Modal.Footer>
             </Modal.Dialog></Modal.Container></Modal.Backdrop>
         </Modal>
         {data.state?.warnings?.length ? <details className="rounded-xl border border-warning/30 p-4"><summary className="cursor-pointer text-sm font-medium">{t("导入提示（")}{data.state.warnings.length}）</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-default-500">{data.state.warnings.map((warning, i) => <li key={i}>{t.feedback(warning)}</li>)}</ul></details> : null}
@@ -155,11 +212,19 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
                 <p className="text-sm text-default-500">{mode === "completed" ? t("读取已保存赛程，按历史比分推算未配置的 BO，恢复赛果与晋级线。") : mode === "ongoing" ? t("保留已有对阵、比分和时间，补齐未来赛程。请确认下方包含所有淘汰赛选手；BO 可留空待定。") : t("提前生成完整单败或双败赛程，未来席位显示对应比赛的胜者或败者，BO 可留空待定。")}</p>
                 {mode !== "completed" && <>
                 <div className="flex flex-wrap items-end gap-4">
-                    <label className="flex flex-col gap-2 text-sm font-medium">{t("赛制")}<select value={format} disabled={pending} onChange={e => setFormat(e.target.value as "single" | "double")} className="h-10 rounded-xl border border-default-200 bg-surface px-3"><option value="double">{t("双败淘汰（总决赛可重置）")}</option><option value="single">{t("单败淘汰")}</option></select></label>
-                    <TextField value={bestOf} onChange={setBestOf} isDisabled={pending} className="w-36"><Label>{t("默认 BO（可留空）")}</Label><Input placeholder={t("待定")} type="number" min={3} max={23} step={2} variant="secondary"/></TextField>
+                    <div className="flex flex-col gap-2 text-sm font-medium">
+                        <div className="flex items-center gap-1">
+                            <label htmlFor="draw-format">{t("赛制")}</label>
+                            <FieldHelp label={t("赛制说明")}>{t("单败中输一场即淘汰。双败中，胜者组输一场会进入败者组。若败者组冠军赢下首场总决赛，双方再打一场决胜。")}</FieldHelp>
+                        </div>
+                        <select id="draw-format" value={format} disabled={pending} onChange={e => setFormat(e.target.value as "single" | "double")} className="h-10 rounded-xl border border-default-200 bg-surface px-3">
+                            <option value="double">{t("双败淘汰（总决赛可重置）")}</option>
+                            <option value="single">{t("单败淘汰")}</option>
+                        </select>
+                    </div>
                     <Button variant="secondary" isDisabled={pending} onPress={() => {const shuffled = [...ordered]; for (let i = shuffled.length - 1; i > 0; i--) {const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];} setOrder(shuffled);}}>{t("随机排种子")}</Button>
                 </div>
-                <p className="text-sm text-default-500">{t("已选择")} {selected.length} {t("个参赛单位。")}{mode === "ongoing" ? t("已有对阵优先，其余席位按列表顺序安排。") : t("列表顺序即种子顺序，可上下调整；人数不足时高种子优先轮空。")}{t("各轮 BO 可在生成后单独修改。")}</p>
+                <p className="text-sm text-default-500">{t("已选择")} {selected.length} {t("个参赛单位。")}{mode === "ongoing" ? t("已有对阵优先，其余席位按列表顺序安排。") : t("列表顺序即种子顺序，可上下调整；人数不足时高种子优先轮空。")}{t("各轮 BO 可在「轮次设置」中修改。")}</p>
                 <div className="grid max-h-80 gap-2 overflow-auto md:grid-cols-2">
                     {ordered.map((id, index) => {const entrant = data.entrants.find(p => p.id === id)!; return <div key={id} className="flex items-center gap-2 rounded-xl border border-default-200 p-2 dark:border-white/10">
                         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"><input type="checkbox" disabled={pending} checked={!excluded.includes(id)} onChange={e => setExcluded(e.target.checked ? excluded.filter(value => value !== id) : [...excluded, id])} className="size-4 accent-primary"/><span className="w-6 text-center text-xs text-default-500">{selected.includes(id) ? selected.indexOf(id) + 1 : "—"}</span><span className="truncate text-sm" title={entrant.name}>{entrant.name}</span></label>
@@ -175,7 +240,7 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
             </div>
         </details>
         {data.state && <>
-            <details open className="rounded-2xl border border-default-200 dark:border-white/10">
+            <details id="round-stages" className="scroll-mt-24 rounded-2xl border border-default-200 dark:border-white/10">
                 <summary className="cursor-pointer p-5 font-bold">{t("每轮所属阶段")}</summary>
                 <p className="px-5 pb-4 text-sm text-default-500">{t("胜败者组可分别选择阶段，例如把败者组第 1 轮安排在 RO16。同一阶段共用 BO；轮空列已隐藏。保存后点击「生成赛程草稿」核对并确认。")}</p>
                 <div className="grid gap-3 px-5 pb-5 lg:grid-cols-2">
@@ -184,9 +249,6 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
             </details>
             <TournamentDrawBoard state={data.state} selectedId={selectedId} onSelect={item => {setSelectedId(item.id); setConfirmation(null);}}/>
             {match && <MatchEditor key={`${match.id}:${data.revision}`} match={match} state={data.state} pending={pending} onSave={body => void execute(`matches/${match.id}`, body, "PUT")}/>}
-            <details className="rounded-2xl border border-default-200 dark:border-white/10"><summary className="cursor-pointer p-5 font-bold">{t("轮次名称与 BO")}</summary><div className="grid gap-4 px-5 pb-5 lg:grid-cols-2">
-                {drawRoundGroups(data.state.rounds).map(rounds => <RoundEditor key={`${rounds[0].id}:${data.revision}`} rounds={rounds} pending={pending} onSave={body => void execute(`rounds/${rounds[0].id}`, body, "PUT")}/>)}
-            </div></details>
         </>}
     </div>;
 }
@@ -217,18 +279,5 @@ function RoundStageEditor({round, number, stages, pending, onSave}: {round: Draw
         <div className="w-full"><p className="text-sm font-medium">{round.bracket === "winner" ? t("胜者组") : round.bracket === "loser" ? t("败者组") : t("总决赛")}{t("第")} {number} {t("轮 ·")} {round.id}</p><p className="text-xs text-default-500">{t("当前：")}{round.name}</p></div>
         <label className="flex flex-1 flex-col gap-2 text-sm">{t("所属阶段")}<select value={stage} disabled={pending} onChange={event => setStage(event.target.value)} className="h-10 rounded-xl border border-default-200 bg-surface px-3">{stages.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
         <Button variant="secondary" isDisabled={pending || stage === current} onPress={() => onSave(stage)}>{t("保存阶段")}</Button>
-    </div>;
-}
-
-function RoundEditor({rounds, pending, onSave}: {rounds: DrawRound[]; pending: boolean; onSave: (body: Record<string, unknown>) => void}) {
-    const t = useTranslations();
-    const round = rounds[0];
-    const [name, setName] = useState(round.stage_name ?? round.name);
-    const [bo, setBo] = useState(round.best_of?.toString() ?? "");
-    return <div className="flex flex-wrap items-end gap-2 rounded-xl border border-default-200 p-3 dark:border-white/10">
-        <p className="w-full text-xs text-default-500">{rounds.map(item => item.name).join("、")} {t("· 共用 BO")}</p>
-        <TextField value={name} onChange={setName} isDisabled={pending} className="min-w-36 flex-1"><Label>{t("轮次名称")}</Label><Input maxLength={80} variant="secondary"/></TextField>
-        <TextField value={bo} onChange={setBo} isDisabled={pending} className="w-24"><Label>{t("BO（可留空）")}</Label><Input type="number" placeholder={t("待定")} min={3} max={23} step={2} variant="secondary"/></TextField>
-        <Button variant="secondary" isDisabled={pending || !name.trim() || !validBo(bo)} onPress={() => onSave({name, best_of: bo.trim() ? Number(bo) : null})}>{t("保存")}</Button>
     </div>;
 }
