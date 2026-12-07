@@ -6,6 +6,7 @@ import {DrawManagementSkeleton} from "@/components/page_skeleton";
 import {useContext, useState} from "react";
 import useSWR from "swr";
 import NextLink from "next/link";
+import {useRouter} from "next/navigation";
 import {Button, Input, Label, Modal, TextField} from "@heroui/react";
 import CurrentUserContext from "@/app/user_context";
 import {siteConfig} from "@/config/site";
@@ -40,6 +41,7 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
 }) {
     const t = useTranslations();
     const locale = useLocale();
+    const router = useRouter();
     const [order, setOrder] = useState(data.entrants.map(p => p.id));
     const [excluded, setExcluded] = useState<string[]>(data.saved_schedule?.entrant_ids?.length ? data.entrants.filter(p => !data.saved_schedule!.entrant_ids!.includes(p.id)).map(p => p.id) : []);
     const [format, setFormat] = useState<"single" | "double">("double");
@@ -64,21 +66,43 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
         try {
             const response = await requestDraw<DrawResponse>(`${url}/${path}`, {...body, revision: data.revision}, method);
             await onChange(response);
-            setMessage(path === "to-schedule" ? "赛程草稿已生成。请到赛程管理确认比赛时间和待定选手，再发布。" : path.endsWith("/stage") ? "所属阶段已保存。生成赛程草稿时，这一轮比赛会归入所选阶段，已有比赛的时间和人员会保留。" : path === "publish" ? "对阵图已发布，公开赛程页会自动更新。" : "草稿已保存，晋级关系已更新。发布后观众即可看到。" );
+            setMessage(path.endsWith("/stage") ? "所属阶段已保存。生成赛程草稿时，这一轮比赛会归入所选阶段，已有比赛的时间和人员会保留。" : path === "publish" ? "对阵图已发布，公开赛程页会自动更新。" : "草稿已保存，晋级关系已更新。发布后观众即可看到。" );
             setSchedulePreview(null);
-            if (path === "to-schedule") await onReload();
+            return response;
         } catch (e) {
             if (e instanceof DrawRequestError && e.dependentMatches.length) setConfirmation({path, body, message: `${e.message}（${e.dependentMatches.join("、")}）`});
             else setError(e instanceof Error ? e.message : "操作失败，请重试");
         } finally {setPending(false);}
     };
 
-    const previewSchedule = async () => {
-        setPending(true); setError(""); setMessage("");
+    const previewSchedule = async (revision: number) => {
+        setPending(true); setError("");
         try {
-            setSchedulePreview(await requestDraw<SchedulePreview>(`${url}/schedule-preview`, {revision: data.revision}));
+            setSchedulePreview(await requestDraw<SchedulePreview>(`${url}/schedule-preview`, {revision}));
         } catch (e) {
             setError(e instanceof Error ? e.message : "预览生成失败，请重试");
+        } finally {setPending(false);}
+    };
+
+    const generateDraw = async (withSchedule: boolean) => {
+        if (data.state && !window.confirm(t("重新生成会替换当前对阵草稿中的修改。原赛程不受影响，已发布对阵图在再次发布前不会改变。确认生成？"))) return;
+        setSelectedId(undefined);
+        const response = await execute(mode === "seed" ? "generate" : "from-schedule", mode === "completed"
+            ? {mode} : {mode, entrants: selected, format, reset_final: true, best_of: bestOf.trim() ? Number(bestOf) : null});
+        if (response && withSchedule) await previewSchedule(response.revision);
+    };
+    const generationDisabled = pending || (mode !== "completed" && (selected.length < 2 || selected.length > 128 || !validBo(bestOf)));
+
+    const saveSchedule = async () => {
+        if (!schedulePreview || schedulePreview.revision !== data.revision) return;
+        setPending(true); setError("");
+        try {
+            const response = await requestDraw<DrawResponse>(`${url}/to-schedule`, {revision: schedulePreview.revision});
+            await onChange(response);
+            setSchedulePreview(null);
+            router.push(`${tournamentManagementPath(tournamentName)}/scheduler`);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "操作失败，请重试");
         } finally {setPending(false);}
     };
 
@@ -93,13 +117,12 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
             <div className="flex flex-wrap items-center gap-2">
                 <NextLink href={`${tournamentPath(tournamentName)}/schedule?view=bracket`} className="mr-2 text-sm text-primary">{t("查看公开对阵图")}</NextLink>
                 <Button variant="secondary" isDisabled={pending} onPress={() => {setConfirmation(null); void onReload().catch(() => setError("重新加载失败，请重试"));}}>{t("重新加载")}</Button>
-                {data.state && <Button variant="secondary" isDisabled={pending} onPress={() => void previewSchedule()}>{t("生成赛程草稿")}</Button>}
+                {data.state && <Button variant="secondary" isDisabled={pending} onPress={() => void previewSchedule(data.revision)}>{t("生成赛程草稿")}</Button>}
                 {data.can_publish && <Button variant="primary" isDisabled={pending || !data.state || !data.has_changes} onPress={() => void execute("publish", {})}>{t("发布对阵图")}</Button>}
             </div>
         </div>
         {message && <p role="status" className="text-sm text-default-600">{t.feedback(message)}</p>}
-        {message.startsWith("赛程草稿已生成") && <NextLink href={`${tournamentManagementPath(tournamentName)}/scheduler`} className="self-start text-sm text-primary">{t("前往赛程管理确认时间")}</NextLink>}
-        {error && <p role="alert" className="text-sm text-danger">{t.feedback(error)}</p>}
+        {error && !schedulePreview && <p role="alert" className="text-sm text-danger">{t.feedback(error)}</p>}
         <Modal isOpen={schedulePreview !== null} onOpenChange={open => {if (!open && !pending) setSchedulePreview(null);}}>
             <Modal.Backdrop><Modal.Container size="lg"><Modal.Dialog>
                 <Modal.CloseTrigger isDisabled={pending}/>
@@ -115,9 +138,10 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
                             </tbody></table>
                         </div>
                         {schedulePreview.revision !== data.revision && <p role="alert" className="text-sm text-danger">{t("对阵图已更新，请关闭并重新生成预览。")}</p>}
+                        {error && <p role="alert" className="text-sm text-danger">{t.feedback(error)}</p>}
                     </>}
                 </Modal.Body>
-                <Modal.Footer><Button variant="ghost" isDisabled={pending} onPress={() => setSchedulePreview(null)}>{t("取消")}</Button><Button variant="primary" isDisabled={pending || !schedulePreview?.matches.length || schedulePreview.revision !== data.revision} isPending={pending} onPress={() => void execute("to-schedule", {})}>{t("确认生成草稿")}</Button></Modal.Footer>
+                <Modal.Footer><Button variant="ghost" isDisabled={pending} onPress={() => setSchedulePreview(null)}>{t("取消")}</Button><Button variant="primary" isDisabled={pending || !schedulePreview?.matches.length || schedulePreview.revision !== data.revision} isPending={pending} onPress={() => void saveSchedule()}>{t("保存草稿并进入赛程管理")}</Button></Modal.Footer>
             </Modal.Dialog></Modal.Container></Modal.Backdrop>
         </Modal>
         {data.state?.warnings?.length ? <details className="rounded-xl border border-warning/30 p-4"><summary className="cursor-pointer text-sm font-medium">{t("导入提示（")}{data.state.warnings.length}）</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-default-500">{data.state.warnings.map((warning, i) => <li key={i}>{t.feedback(warning)}</li>)}</ul></details> : null}
@@ -144,10 +168,10 @@ function DrawEditor({data, url, tournamentName, onChange, onReload}: {
                     {!ordered.length && <p className="text-default-500">{t("暂无已报名选手或已审核队伍。")}</p>}
                 </div>
                 </>}
-                <Button variant="primary" className="self-start" isDisabled={pending || (mode !== "completed" && (selected.length < 2 || selected.length > 128 || !validBo(bestOf)))} onPress={() => {
-                    if (data.state && !window.confirm(t("重新生成会替换当前对阵草稿中的修改。原赛程不受影响，已发布对阵图在再次发布前不会改变。确认生成？"))) return;
-                    setSelectedId(undefined); void execute(mode === "seed" ? "generate" : "from-schedule", mode === "completed" ? {mode} : {mode, entrants: selected, format, reset_final: true, best_of: bestOf.trim() ? Number(bestOf) : null});
-                }}>{mode === "ongoing" ? t("生成完整赛程") : mode === "completed" ? t("导入已完赛赛程") : t("生成对阵草稿")}</Button>
+                <div className="flex flex-wrap gap-2">
+                    {mode !== "completed" && <Button variant="primary" isDisabled={generationDisabled} onPress={() => void generateDraw(true)}>{t("生成对阵并预览赛程")}</Button>}
+                    <Button variant={mode === "completed" ? "primary" : "secondary"} isDisabled={generationDisabled} onPress={() => void generateDraw(false)}>{mode === "completed" ? t("导入已完赛赛程") : t("仅生成对阵")}</Button>
+                </div>
             </div>
         </details>
         {data.state && <>
