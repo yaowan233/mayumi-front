@@ -26,6 +26,26 @@ function text(node) {
     return React.Children.toArray(node.props.children).map(text).join("");
 }
 
+test("the editor renders the official set cover directly and skips missing or failed images", () => {
+    const editor = readFileSync(`${__dirname}/../app/(home)/tournament-management/[tournament]/mappool/page.tsx`, "utf8");
+    const cover = editor.slice(editor.indexOf("function MapCover("), editor.indexOf("const MapEditCard ="));
+    const js = ts.transpileModule(cover, {
+        compilerOptions: {jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022},
+    }).outputText;
+    let failed = false;
+    const deps = {...stubs, NextImage: require("next/image").default, useState: () => [failed, value => {failed = value;}]};
+    const MapCover = new Function(...Object.keys(deps), `${js}\nreturn MapCover;`)(...Object.values(deps));
+    const props = {mapId: 3271023, setId: 1561114, loading: false};
+    const image = MapCover(props);
+    const html = require("react-dom/server").renderToStaticMarkup(image);
+    assert.ok(html.includes('src="https://assets.ppy.sh/beatmaps/1561114/covers/cover.jpg"'));
+    assert.doesNotMatch(html, /_next\/image|osu\.direct/);
+    assert.equal(text(MapCover({mapId: 42, loading: true})), "正在加载...");
+    assert.equal(text(MapCover({mapId: 42, setId: -1})), "暂无封面");
+    image.props.onError();
+    assert.equal(text(MapCover(props)), "暂无封面");
+});
+
 test("map labels keep the submitted number when earlier slots are absent", () => {
     const tree = MapComponent({map: {map_id: 102, number: 3, map_set_id: 1020, star_rating: 5}, index: 0, mod: "RC"});
     assert.match(text(tree), /RC3/);

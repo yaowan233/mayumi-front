@@ -4,7 +4,8 @@ import {useTranslations} from "@/components/language";
 import {MappoolEditorSkeleton} from "@/components/page_skeleton";
 
 import {useEditBuffer, useManagementResource} from "@/lib/use_management_resource";
-import React, {useContext, useState} from "react";
+import React, {useContext, useEffect, useState} from "react";
+import useSWR from "swr";
 import NextImage from "next/image";
 import {Button, Card, Input, Label, Tabs, TextArea, TextField} from "@heroui/react";
 import CurrentUserContext from "@/app/user_context";
@@ -18,6 +19,7 @@ import {useRouter} from "next/navigation";
 import {DraftAction, DraftSaveActions} from "@/components/draft_save_actions";
 import {ManagementBackLink} from "@/components/management_back_link";
 import {importMappoolIds, type TournamentMap} from "@/lib/mappool_import";
+import {coverMapIds, fetchCoverSets} from "@/lib/mappool-covers";
 
 const MapIcon = () => (
     <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -69,6 +71,17 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
     const [chosenRound, setSelectedRound] = useState<string>();
     const selectedRound = roundInfo.find(round => round.stage_name === chosenRound)?.stage_name ?? roundInfo.at(-1)?.stage_name;
     const [previewStages, setPreviewStages] = useState<Stage[] | null>(null);
+    const ids = coverMapIds(tournamentMaps, selectedRound);
+    const [coverIds, setCoverIds] = useState(ids);
+    useEffect(() => {
+        const timer = setTimeout(() => setCoverIds(ids), 300);
+        return () => clearTimeout(timer);
+    }, [ids]);
+    const {data: coverSets, isLoading: loadingCovers} = useSWR(
+        coverIds ? ["mappool-covers", coverIds] as const : null,
+        ([, key]) => fetchCoverSets(key),
+        {keepPreviousData: true, revalidateOnFocus: false},
+    );
 
     const handleUpdateTournament = async (action: DraftAction) => {
         setErrMsg("");
@@ -248,6 +261,8 @@ export default function EditTournamentMapPoolPage(props: { params: Promise<{ tou
                                                 <MapEditCard
                                                     key={mapWrapper.originalIndex}
                                                     map={mapWrapper}
+                                                    setId={mapWrapper.map_id ? coverSets?.[mapWrapper.map_id] : undefined}
+                                                    loadingCover={ids !== coverIds || loadingCovers}
                                                     index={mapWrapper.originalIndex}
                                                     onChange={(newMap: TournamentMap) => updateMap(mapWrapper.originalIndex, newMap)}
                                                     onDelete={() => removeMap(mapWrapper.originalIndex)}
@@ -374,24 +389,41 @@ function BulkMapImport({tournamentName, stageName, mode, maps, isDisabled, onImp
     );
 }
 
-const MapEditCard = ({map, index, onChange, onDelete}: any) => {
+function MapCover({mapId, setId, loading}: {mapId?: number; setId?: number; loading: boolean}) {
+    const t = useTranslations();
+    const [failed, setFailed] = useState(false);
+    if (setId && Number.isSafeInteger(setId) && setId > 0 && !failed) {
+        return (
+            <NextImage
+                src={`https://assets.ppy.sh/beatmaps/${setId}/covers/cover.jpg`}
+                alt=""
+                fill
+                unoptimized
+                onError={() => setFailed(true)}
+                className="h-full w-full rounded-t-2xl object-cover transition-transform duration-500 group-hover:scale-110"
+            />
+        );
+    }
+    return (
+        <div className="flex h-full w-full items-center justify-center rounded-t-2xl bg-default-100 text-default-400">
+            {!mapId ? t("请输入 Map ID 加载封面") : loading && !failed ? t("正在加载...") : t("暂无封面")}
+        </div>
+    );
+}
+
+const MapEditCard = ({map, setId, loadingCover, index, onChange, onDelete}: {
+    map: TournamentMap;
+    setId?: number;
+    loadingCover: boolean;
+    index: number;
+    onChange: (map: TournamentMap) => void;
+    onDelete: () => void;
+}) => {
     const t = useTranslations();
     return (
         <Card className="group w-full max-w-[420px] overflow-hidden rounded-2xl !p-0 !gap-0">
             <Card.Header className="relative z-0 h-32 overflow-hidden rounded-t-2xl p-0">
-                {map.map_id ? (
-                    <NextImage
-                        src={`https://osu.direct/api/media/background/${map.map_id}`}
-                        alt="bg"
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="h-full w-full rounded-t-2xl object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                ) : (
-                    <div className="flex h-full w-full items-center justify-center rounded-t-2xl bg-default-100 text-default-400">
-                        {t("请输入 Map ID 加载封面")}
-                    </div>
-                )}
+                <MapCover key={map.map_id} mapId={map.map_id} setId={setId} loading={loadingCover}/>
 
                 <div className="absolute inset-0 z-10 flex flex-col justify-end bg-gradient-to-t from-black/80 to-transparent p-4">
                     <span className="text-lg font-bold text-white">
